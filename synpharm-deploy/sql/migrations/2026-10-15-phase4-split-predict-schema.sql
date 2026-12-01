@@ -87,21 +87,21 @@ USE synpharm_predict;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `predict_task` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ä»»åŠ¡ID',
-  `task_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ä»»åŠ¡ç¼–å·',
-  `user_id` bigint NOT NULL COMMENT 'ç”¨æˆ·ID',
-  `predict_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'é¢„æµ‹ç±»åž‹ï¼šppi-è›‹ç™½è´¨ç›¸äº’ä½œç”¨ dti-è¯ç‰©é¶ç‚¹ç›¸äº’ä½œç”¨ ddi-è¯ç‰©ç›¸äº’ä½œç”¨',
-  `input_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'è¾“å…¥ç±»åž‹ï¼šsmiles/pdb/uniprot/csv',
-  `input_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'è¾“å…¥å€¼',
-  `file_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ä¸Šä¼ æ–‡ä»¶URL',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending' COMMENT 'çŠ¶æ€ï¼špending-å¾…å¤„ç† running-è¿›è¡Œä¸­ completed-å·²å®Œæˆ failed-å¤±è´¥ cancelled-å·²å–æ¶ˆ',
-  `progress` int NOT NULL DEFAULT '0' COMMENT 'è¿›åº¦ç™¾åˆ†æ¯” 0-100',
-  `error_message` text COLLATE utf8mb4_unicode_ci COMMENT 'é”™è¯¯ä¿¡æ¯',
-  `ai_task_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'AIæœåŠ¡ä»»åŠ¡ID',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'åˆ›å»ºæ—¶é—´',
-  `started_at` datetime DEFAULT NULL COMMENT 'å¼€å§‹æ—¶é—´',
-  `completed_at` datetime DEFAULT NULL COMMENT 'å®Œæˆæ—¶é—´',
-  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT 'é€»è¾‘åˆ é™¤',
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务ID',
+  `task_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务编号',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `predict_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '预测类型：ppi-蛋白质相互作用 dti-药物靶点相互作用 ddi-药物相互作用',
+  `input_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '输入类型：smiles/pdb/uniprot/csv',
+  `input_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '输入值',
+  `file_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '上传文件URL',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending' COMMENT '状态：pending-待处理 running-进行中 completed-已完成 failed-失败 cancelled-已取消',
+  `progress` int NOT NULL DEFAULT '0' COMMENT '进度百分比 0-100',
+  `error_message` text COLLATE utf8mb4_unicode_ci COMMENT '错误信息',
+  `ai_task_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'AI服务任务ID',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `started_at` datetime DEFAULT NULL COMMENT '开始时间',
+  `completed_at` datetime DEFAULT NULL COMMENT '完成时间',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `task_no` (`task_no`),
   KEY `idx_user_id` (`user_id`),
@@ -109,26 +109,26 @@ CREATE TABLE `predict_task` (
   KEY `idx_task_no` (`task_no`),
   KEY `idx_created_at` (`created_at`),
   KEY `idx_predict_type` (`predict_type`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='é¢„æµ‹ä»»åŠ¡è¡¨';
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='预测任务表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `predict_result` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ç»“æžœID',
-  `result_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ç»“æžœç¼–å·',
-  `task_id` bigint NOT NULL COMMENT 'ä»»åŠ¡ID',
-  `user_id` bigint NOT NULL COMMENT 'ç”¨æˆ·ID',
-  `target_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'é¶ç‚¹ID',
-  `target_name` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'é¶ç‚¹åç§°',
-  `ligand_smiles` text COLLATE utf8mb4_unicode_ci COMMENT 'é…ä½“SMILES',
-  `binding_affinity` decimal(10,4) DEFAULT NULL COMMENT 'ç»“åˆäº²å’ŒåŠ›',
-  `confidence_score` decimal(5,4) DEFAULT NULL COMMENT 'ç½®ä¿¡åº¦ 0-1',
-  `confidence_level` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ç½®ä¿¡ç­‰çº§ï¼šhigh/medium/low',
-  `prediction_data` json DEFAULT NULL COMMENT 'å®Œæ•´é¢„æµ‹æ•°æ®',
-  `interactions` json DEFAULT NULL COMMENT 'ç›¸äº’ä½œç”¨è¯¦æƒ…JSON',
-  `dataset_source` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'æ•°æ®é›†æ¥æº',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'åˆ›å»ºæ—¶é—´',
-  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT 'é€»è¾‘åˆ é™¤',
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '结果ID',
+  `result_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '结果编号',
+  `task_id` bigint NOT NULL COMMENT '任务ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `target_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '靶点ID',
+  `target_name` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '靶点名称',
+  `ligand_smiles` text COLLATE utf8mb4_unicode_ci COMMENT '配体SMILES',
+  `binding_affinity` decimal(10,4) DEFAULT NULL COMMENT '结合亲和力',
+  `confidence_score` decimal(5,4) DEFAULT NULL COMMENT '置信度 0-1',
+  `confidence_level` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '置信等级：high/medium/low',
+  `prediction_data` json DEFAULT NULL COMMENT '完整预测数据',
+  `interactions` json DEFAULT NULL COMMENT '相互作用详情JSON',
+  `dataset_source` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '数据集来源',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `result_no` (`result_no`),
   KEY `idx_task_id` (`task_id`),
@@ -138,126 +138,126 @@ CREATE TABLE `predict_result` (
   KEY `idx_target_id` (`target_id`),
   KEY `idx_created_at` (`created_at`),
   CONSTRAINT `predict_result_ibfk_1` FOREIGN KEY (`task_id`) REFERENCES `predict_task` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='é¢„æµ‹ç»“æžœè¡¨';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='预测结果表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `user_favorite` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'æ”¶è—ID',
-  `user_id` bigint NOT NULL COMMENT 'ç”¨æˆ·ID',
-  `result_id` bigint NOT NULL COMMENT 'ç»“æžœID',
-  `note` text COLLATE utf8mb4_unicode_ci COMMENT 'å¤‡æ³¨',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'åˆ›å»ºæ—¶é—´',
-  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT 'é€»è¾‘åˆ é™¤',
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '收藏ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `result_id` bigint NOT NULL COMMENT '结果ID',
+  `note` text COLLATE utf8mb4_unicode_ci COMMENT '备注',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_result` (`user_id`,`result_id`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_result_id` (`result_id`),
   CONSTRAINT `user_favorite_ibfk_2` FOREIGN KEY (`result_id`) REFERENCES `predict_result` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ç”¨æˆ·æ”¶è—è¡¨';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户收藏表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `batch_task` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ä¸»é”®ID',
-  `batch_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'å”¯ä¸€æ‰¹æ¬¡ID (UUID)',
-  `user_id` bigint NOT NULL COMMENT 'å…³è”ç”¨æˆ·ID',
-  `file_path` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'åŽŸå§‹CSVæ–‡ä»¶å­˜å‚¨è·¯å¾„',
-  `total_count` int NOT NULL DEFAULT '0' COMMENT 'æ€»æ•°æ®æ¡æ•°',
-  `success_count` int NOT NULL DEFAULT '0' COMMENT 'æˆåŠŸå¤„ç†æ¡æ•°',
-  `fail_count` int NOT NULL DEFAULT '0' COMMENT 'å¤±è´¥æ¡æ•°',
-  `progress` decimal(5,2) NOT NULL DEFAULT '0.00' COMMENT 'å½“å‰è¿›åº¦ (0.00-100.00)',
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `batch_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '唯一批次ID (UUID)',
+  `user_id` bigint NOT NULL COMMENT '关联用户ID',
+  `file_path` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '原始CSV文件存储路径',
+  `total_count` int NOT NULL DEFAULT '0' COMMENT '总数据条数',
+  `success_count` int NOT NULL DEFAULT '0' COMMENT '成功处理条数',
+  `fail_count` int NOT NULL DEFAULT '0' COMMENT '失败条数',
+  `progress` decimal(5,2) NOT NULL DEFAULT '0.00' COMMENT '当前进度 (0.00-100.00)',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0:PENDING, 1:PROCESSING, 2:SUCCESS, 3:FAIL',
-  `algo_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'ç®—æ³•ç±»åž‹ DTI/PPI/DDI',
-  `result_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ç»“æžœæ–‡ä»¶ä¸‹è½½åœ°å€',
-  `error_msg` text COLLATE utf8mb4_unicode_ci COMMENT 'æ‰¹æ¬¡çº§é”™è¯¯ä¿¡æ¯',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'åˆ›å»ºæ—¶é—´',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'æ›´æ–°æ—¶é—´',
-  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT 'é€»è¾‘åˆ é™¤ï¼š0æœªåˆ é™¤ 1å·²åˆ é™¤',
+  `algo_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '算法类型 DTI/PPI/DDI',
+  `result_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '结果文件下载地址',
+  `error_msg` text COLLATE utf8mb4_unicode_ci COMMENT '批次级错误信息',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除：0未删除 1已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_batch_id` (`batch_id`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_status` (`status`),
   KEY `idx_create_time` (`create_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='æ‰¹æ¬¡ä»»åŠ¡è¡¨';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='批次任务表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `batch_task_item` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ä¸»é”®ID',
-  `batch_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'æ‰¹æ¬¡IDï¼ˆbatch_task.batch_idï¼‰',
-  `row_number` int NOT NULL COMMENT 'CSVè¡Œå·ï¼ˆä»Ž1å¼€å§‹ï¼‰',
-  `input_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'è¯¥è¡ŒåŽŸå§‹è¾“å…¥',
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `batch_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '批次IDï¼ˆbatch_task.batch_idï¼‰',
+  `row_number` int NOT NULL COMMENT 'CSV行号（从1开始）',
+  `input_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '该行原始输入',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0:PENDING, 1:PROCESSING, 2:SUCCESS, 3:FAIL',
-  `result_id` bigint DEFAULT NULL COMMENT 'æˆåŠŸè¡Œå…³è”çš„é¢„æµ‹ç»“æžœIDï¼ˆpredict_result.idï¼‰',
-  `error_code` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'å­—ç¬¦ä¸²é”™è¯¯ç ï¼ˆå¦‚ INVALID_SMILES / SEQUENCE_TOO_SHORTï¼‰',
-  `error_message` text COLLATE utf8mb4_unicode_ci COMMENT 'è¡Œçº§é”™è¯¯ä¿¡æ¯',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'åˆ›å»ºæ—¶é—´',
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'æ›´æ–°æ—¶é—´',
-  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT 'é€»è¾‘åˆ é™¤ï¼š0æœªåˆ é™¤ 1å·²åˆ é™¤',
+  `result_id` bigint DEFAULT NULL COMMENT '成功行关联的预测结果IDï¼ˆpredict_result.idï¼‰',
+  `error_code` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '字符串错误码（如 INVALID_SMILES / SEQUENCE_TOO_SHORTï¼‰',
+  `error_message` text COLLATE utf8mb4_unicode_ci COMMENT '行级错误信息',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除：0未删除 1已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_batch_row` (`batch_id`,`row_number`),
   KEY `idx_batch_id` (`batch_id`),
   KEY `idx_result_id` (`result_id`),
   CONSTRAINT `batch_task_item_ibfk_1` FOREIGN KEY (`batch_id`) REFERENCES `batch_task` (`batch_id`),
   CONSTRAINT `batch_task_item_ibfk_2` FOREIGN KEY (`result_id`) REFERENCES `predict_result` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='æ‰¹é‡ä»»åŠ¡æ˜Žç»†è¡¨';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='批量任务明细表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `ddi_supported_drug` (
   `id` bigint NOT NULL AUTO_INCREMENT,
-  `drugbank_id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'DrugBank IDï¼ŒDDI æ¨¡åž‹å›¾å†…èŠ‚ç‚¹æ ‡è¯†',
-  `drug_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'è¯ç‰©åç§°',
-  `smiles` varchar(1500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'åŽŸå§‹ SMILESï¼ˆå±•ç¤ºç”¨ï¼‰',
-  `smiles_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'è§„èŒƒåŒ– SMILES çš„ SHA-256ï¼Œç”¨äºŽåæŸ¥',
+  `drugbank_id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'DrugBank IDï¼ŒDDI 模型图内节点标识',
+  `drug_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '药物名称',
+  `smiles` varchar(1500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原始 SMILES（展示用）',
+  `smiles_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '规范化 SMILES 的 SHA-256，用于反查',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_drugbank_id` (`drugbank_id`),
   KEY `idx_smiles_hash` (`smiles_hash`),
   KEY `idx_drug_name` (`drug_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=1324 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='DDI-LLM æ”¯æŒçš„è¯ç‰©ç™½åå•ï¼ˆè½¬å¯¼å¼æ¨¡åž‹èƒ½åŠ›è¾¹ç•Œï¼‰';
+) ENGINE=InnoDB AUTO_INCREMENT=1324 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='DDI-LLM 支持的药物白名单（转导式模型能力边界）';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `agent_session` (
   `id` bigint NOT NULL AUTO_INCREMENT,
-  `session_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ä¼šè¯ç¼–å· A+yyMMddHHmmss+éšæœº',
-  `user_id` bigint NOT NULL COMMENT 'å½’å±žç”¨æˆ·',
-  `goal` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ç”¨æˆ·åŽŸå§‹ç›®æ ‡ï¼ˆè‡ªç„¶è¯­è¨€ï¼‰',
-  `input_json` text COLLATE utf8mb4_unicode_ci COMMENT 'ç»“æž„åŒ–è¾“å…¥ï¼ˆSMILES/åºåˆ—ç­‰ï¼‰',
-  `run_mode` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ONLINE' COMMENT 'ONLINE/OFFLINEï¼ˆç¦»çº¿èµ° RuleBasedLlmGatewayï¼‰',
+  `session_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '会话编号 A+yyMMddHHmmss+随机',
+  `user_id` bigint NOT NULL COMMENT '归属用户',
+  `goal` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '用户原始目标（自然语言）',
+  `input_json` text COLLATE utf8mb4_unicode_ci COMMENT '结构化输入（SMILES/序列等）',
+  `run_mode` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ONLINE' COMMENT 'ONLINE/OFFLINE（离线走 RuleBasedLlmGatewayï¼‰',
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PLANNING/EXECUTING/CRITIQUING/REPLANNING/REPORTING/COMPLETED/FAILED/CANCELLED',
-  `plan_json` text COLLATE utf8mb4_unicode_ci COMMENT 'å½“å‰è½®æ¬¡çš„è®¡åˆ’ DAG',
-  `conclusion_json` text COLLATE utf8mb4_unicode_ci COMMENT 'ç»¼åˆç»“è®ºï¼ˆå«ä¸€è‡´æ€§æ ‡è®°ä¸Žç½®ä¿¡åº¦ï¼‰',
-  `confidence` decimal(5,4) DEFAULT NULL COMMENT 'ç»¼åˆç½®ä¿¡åº¦',
+  `plan_json` text COLLATE utf8mb4_unicode_ci COMMENT '当前轮次的计划 DAG',
+  `conclusion_json` text COLLATE utf8mb4_unicode_ci COMMENT '综合结论（含一致性标记与置信度）',
+  `confidence` decimal(5,4) DEFAULT NULL COMMENT '综合置信度',
   `round_count` int NOT NULL DEFAULT '0',
   `max_rounds` int NOT NULL DEFAULT '3',
   `error_msg` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `started_at` datetime DEFAULT NULL,
   `completed_at` datetime DEFAULT NULL,
-  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT 'é€»è¾‘åˆ é™¤ï¼š0æœªåˆ é™¤ 1å·²åˆ é™¤',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除：0未删除 1已删除',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_session_no` (`session_no`),
   KEY `idx_user_status` (`user_id`,`status`),
   KEY `idx_created` (`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='æ™ºèƒ½ä½“ä¼šè¯';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='智能体会话';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `agent_step` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `session_id` bigint NOT NULL,
-  `round_no` int NOT NULL DEFAULT '1' COMMENT 'ç¬¬å‡ è½®è¿­ä»£',
-  `seq_no` int NOT NULL COMMENT 'è½®å†…åºå·ï¼ˆæ—¶é—´çº¿æŽ’åºç”¨ï¼‰',
+  `round_no` int NOT NULL DEFAULT '1' COMMENT '第几轮迭代',
+  `seq_no` int NOT NULL COMMENT '轮内序号（时间线排序用）',
   `agent_name` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Planner/Critic/Reporter/Executor/Evidence',
   `step_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'THOUGHT/ACTION/OBSERVATION/VERDICT',
-  `thought` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'LLM æŽ¨ç†æ‘˜è¦',
-  `action` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'å·¥å…·å',
-  `action_input` text COLLATE utf8mb4_unicode_ci COMMENT 'å·¥å…·å…¥å‚ JSON',
-  `observation` text COLLATE utf8mb4_unicode_ci COMMENT 'å·¥å…·è¾“å‡ºæ‘˜è¦',
+  `thought` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'LLM 推理摘要',
+  `action` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '工具名',
+  `action_input` text COLLATE utf8mb4_unicode_ci COMMENT '工具入参 JSON',
+  `observation` text COLLATE utf8mb4_unicode_ci COMMENT '工具输出摘要',
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SUCCESS/FAILED/TIMEOUT/SKIPPED',
   `latency_ms` int DEFAULT NULL,
   `token_usage` int NOT NULL DEFAULT '0',
@@ -266,27 +266,27 @@ CREATE TABLE `agent_step` (
   UNIQUE KEY `uk_session_round_seq` (`session_id`,`round_no`,`seq_no`),
   KEY `idx_session_round_seq` (`session_id`,`round_no`,`seq_no`),
   CONSTRAINT `fk_astep_session` FOREIGN KEY (`session_id`) REFERENCES `agent_session` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='æ™ºèƒ½ä½“æ‰§è¡Œæ­¥éª¤ï¼ˆæ—¶é—´çº¿ï¼‰';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='智能体执行步骤（时间线）';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `agent_report` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `session_id` bigint NOT NULL,
-  `report_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'æ™ºèƒ½ä½“æŠ¥å‘Šç¼–å· AR+yyMMddHHmmss+éšæœº',
+  `report_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '智能体报告编号 AR+yyMMddHHmmss+随机',
   `format` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MARKDOWN' COMMENT 'MARKDOWN/JSON/PDF',
-  `summary` text COLLATE utf8mb4_unicode_ci COMMENT 'ä¸€å¥è¯ç»“è®º',
-  `content` mediumtext COLLATE utf8mb4_unicode_ci COMMENT 'æŠ¥å‘Šæ­£æ–‡',
-  `evidence_json` text COLLATE utf8mb4_unicode_ci COMMENT 'ç»“è®ºâ†’step_id æº¯æºæ˜ å°„',
+  `summary` text COLLATE utf8mb4_unicode_ci COMMENT '一句话结论',
+  `content` mediumtext COLLATE utf8mb4_unicode_ci COMMENT '报告正文',
+  `evidence_json` text COLLATE utf8mb4_unicode_ci COMMENT '结论→step_id 溯源映射',
   `confidence` decimal(5,4) DEFAULT NULL,
-  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT 'é€»è¾‘åˆ é™¤ï¼š0æœªåˆ é™¤ 1å·²åˆ é™¤',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除：0未删除 1已删除',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_report_no` (`report_no`),
   KEY `idx_session` (`session_id`),
   CONSTRAINT `fk_arpt_session` FOREIGN KEY (`session_id`) REFERENCES `agent_session` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='æ™ºèƒ½ä½“æŠ¥å‘Š';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='智能体报告';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -295,8 +295,8 @@ CREATE TABLE `tool_invocation_log` (
   `session_id` bigint NOT NULL,
   `step_id` bigint DEFAULT NULL,
   `tool_name` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `input_digest` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'å…¥å‚æ‘˜è¦ï¼ˆè„±æ•ï¼Œä¸è½å®Œæ•´åºåˆ—/SMILES å¤§æ–‡æœ¬ï¼‰',
-  `output_digest` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'å‡ºå‚æ‘˜è¦',
+  `input_digest` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '入参摘要（脱敏，不落完整序列/SMILES 大文本）',
+  `output_digest` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '出参摘要',
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SUCCESS/FAILED/TIMEOUT',
   `latency_ms` int DEFAULT NULL,
   `error_msg` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -306,7 +306,7 @@ CREATE TABLE `tool_invocation_log` (
   KEY `idx_step` (`step_id`),
   CONSTRAINT `fk_til_session` FOREIGN KEY (`session_id`) REFERENCES `agent_session` (`id`),
   CONSTRAINT `fk_til_step` FOREIGN KEY (`step_id`) REFERENCES `agent_step` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='å·¥å…·è°ƒç”¨å®¡è®¡æ—¥å¿—';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工具调用审计日志';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
