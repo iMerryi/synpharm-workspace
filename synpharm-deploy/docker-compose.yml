@@ -175,6 +175,10 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       JWT_SECRET: ${JWT_SECRET:?请在 .env 中设置 JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      # 网关必须拿到与下游一致的内部口令：它负责给每个通过验签的请求盖上 X-Internal-Token，
+      # 下游只认「带着正确内部口令」的身份头。漏了这一行，网关仍会注入 X-User-Id，
+      # 但下游会把它当匿名请求 → 所有受保护接口 401 → 前端看起来像「点哪都跳回登录页」。
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?请在 .env 中设置 INTERNAL_TOKEN}
       # 阶段 0：只剥离伪造身份头 + 注入身份头，不拦截（零行为变更）
       GATEWAY_AUTH_ENFORCE: ${GATEWAY_AUTH_ENFORCE:-false}
     ports:

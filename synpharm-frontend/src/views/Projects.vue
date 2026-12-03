@@ -8,14 +8,16 @@
         <button type="button" class="btn" :disabled="loading" @click="loadAll">
           {{ loading ? '加载中…' : '刷新' }}
         </button>
-        <button type="button" class="btn" :disabled="seeding" @click="runDemo">
-          {{ seeding ? seedStep : '一键体验' }}
+        <button type="button" class="btn" :disabled="demo.running.value" @click="runDemo">
+          {{ demo.running.value ? (demo.step.value || '体验中…') : '一键体验' }}
         </button>
         <button type="button" class="btn btn--primary" @click="toggleCreate">
           {{ showCreate ? '取消' : '+ 新建项目' }}
         </button>
       </template>
     </PageHeader>
+
+    <NoviceTip />
 
     <p v-if="error" class="banner banner--danger">{{ error }}</p>
     <p v-if="notice" class="banner banner--ok">{{ notice }}</p>
@@ -26,7 +28,7 @@
         <h3 class="create__title">新建项目</h3>
         <p class="create__hint">
           这里只填「能立项」的最小信息。建好后会直接进需求分析页补齐基线八块 ——
-          八块不齐不允许冻结，而冻结的基线才是生成任务的唯一输入。
+          八块不齐不允许冻结，而冻结的基线<TermTip term="baseline" />才是生成任务的唯一输入。
         </p>
       </header>
 
@@ -37,7 +39,7 @@
                  placeholder="例：EGFR 小分子亲和力优化" />
         </label>
         <label class="field">
-          <span class="field__label">分子形式 *</span>
+          <span class="field__label">分子形式 * <TermTip term="modality" /></span>
           <SpSelect
             v-model.number="form.modalityId"
             block
@@ -48,7 +50,7 @@
           />
         </label>
         <label class="field">
-          <span class="field__label">主靶点 *</span>
+          <span class="field__label">主靶点 * <TermTip term="target" /></span>
           <SpSelect
             v-model.number="form.targetId"
             block
@@ -59,7 +61,7 @@
           />
         </label>
         <label class="field">
-          <span class="field__label">最少候选数 *</span>
+          <span class="field__label">最少候选数 * <TermTip term="candidate" /></span>
           <input v-model.number="form.minCandidates" type="number" min="1" class="field__control" />
         </label>
         <label class="field">
@@ -107,7 +109,17 @@
       <EmptyState
         title="还没有项目"
         description="点右上角「一键体验」会依次建项目、冻结基线、跑一批生成、做评估与缺口诊断，用来把三个阶段的页面都点亮。"
-      />
+      >
+        <button
+          v-if="novice.isNovice"
+          type="button"
+          class="btn btn--primary"
+          :disabled="demo.running.value"
+          @click="runDemo"
+        >
+          {{ demo.running.value ? demo.step.value : '一键体验，先跑一遍看看' }}
+        </button>
+      </EmptyState>
     </section>
 
     <div v-else class="grid">
@@ -188,11 +200,12 @@ import Sidebar from '@/components/Sidebar.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SpSelect from '@/components/ui/SpSelect.vue'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
+import TermTip from '@/components/novice/TermTip.vue'
 import { requirementApi } from '@/api/requirement'
 import { generationApi } from '@/api/generation'
-import { evaluationApi, editApi } from '@/api/evaluation'
-import { manualCandidateApi } from '@/api/candidate'
-import { decisionApi } from '@/api/decision'
+import { useNoviceStore } from '@/stores/novice'
+import { useOneClickDemo } from '@/composables/useOneClickDemo'
 import type { ProjectBrief } from '@/api/requirement'
 import type { ApiError } from '@/utils/request'
 
@@ -205,14 +218,14 @@ import type { ApiError } from '@/utils/request'
  */
 const router = useRouter()
 const route = useRoute()
+const novice = useNoviceStore()
+/** 一键体验流程抽到 composable：项目列表与「新手指南」共用同一条链路 */
+const demo = useOneClickDemo()
 
 const projects = ref<ProjectBrief[]>([])
 const loading = ref(false)
 const error = ref('')
 const notice = ref('')
-
-const seeding = ref(false)
-const seedStep = ref('')
 
 // ---------------------------------------------------------------- 新建项目
 
@@ -330,8 +343,6 @@ async function createProject() {
   }
 }
 
-const canSeed = computed(() => !seeding.value)
-
 async function loadAll() {
   loading.value = true
   error.value = ''
@@ -378,152 +389,27 @@ async function openEvaluation(p: ProjectBrief) {
 
 // ---------------------------------------------------------------- 一键体验
 
-/** 用一个真实靶点（EGFR）跑通全链路，所有数据都属于当前登录用户 */
+/**
+ * 用一条真实链路跑通「建项目 → 冻结基线 → 跑候选 → 出决策」。
+ *
+ * 具体步骤在 `composables/useOneClickDemo.ts`：项目列表页与「新手指南」
+ * 共用同一份实现，避免两处逻辑各写一遍后走偏。
+ */
 async function runDemo() {
-  if (!canSeed.value) return
-  seeding.value = true
   error.value = ''
   notice.value = ''
-  const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, '')
-
-  try {
-    seedStep.value = '① 查靶点…'
-    const modalities = await requirementApi.listLibrary('MODALITY').catch(() => null)
-    // 分子形式取第一个可用项（小分子优先，否则任意）
-    const modalityId = pickModality(modalities?.list ?? null)
-
-    const targetId = await pickTarget()
-
-    seedStep.value = '② 建项目…'
-    const created = await requirementApi.createProject({
-      name: `演示项目 ${stamp}`,
-      modalityId,
-      moaCode: 'INHIBITOR',
-      minCandidates: 3,
-      quotaGpuHours: 48,
-      quotaWetLab: 8,
-      targets: [{ targetId, role: 'WILD_TYPE', isPrimary: true }],
-      constraintRules: [{
-        ruleType: 'NUMERIC_RANGE',
-        severity: 'HARD',
-        params: { field: 'MolWt', min: 150, max: 600 },
-        weight: 10,
-        humanReadable: 'MW 150~600'
-      }]
-    })
-    const projectId = created.id
-
-    seedStep.value = '③ 补齐指标…'
-    await requirementApi.initMetricsFromModality(projectId)
-
-    seedStep.value = '④ 冻结基线…'
-    const preview = await requirementApi.preview(projectId)
-    if (!preview.ready) {
-      error.value = `基线不完整，无法冻结：${preview.gaps.map((g) => g.message).join('；')}`
-      return
-    }
-    await requirementApi.freeze(projectId, preview.contentHash)
-
-    seedStep.value = '⑤ 开轮次…'
-    await requirementApi.openRound(projectId, 'demo')
-
-    seedStep.value = '⑥ 生成候选…'
-    const run = await generationApi.submit(projectId, {
-      seeds: [
-        { ref: 'IBU', smiles: 'CC(C)Cc1ccc(cc1)C(C)C(O)=O' },
-        { ref: 'ASP', smiles: 'CC(=O)Oc1ccccc1C(=O)O' }
-      ],
-      seed: 42,
-      idempotencyKey: `demo-${projectId}`
-    })
-
-    if (!run.id) {
-      error.value = '生成批次没有返回 id'
-      return
-    }
-
-    seedStep.value = '⑦ 评估冻结…'
-    const logs = await generationApi.candidateLogs(run.id, 'S7_QUOTA', 'KEPT')
-    const candidateId = logs.find((l) => l.candidateId)?.candidateId
-    if (!candidateId) {
-      notice.value = '项目已建好且基线已冻结，但本批候选全部被筛掉 —— 可到生成页看筛除原因'
-      await loadAll()
-      return
-    }
-    // 决策只认「已评估冻结」的候选，且至少要两个才会出现排名与备选 ——
-    // 只冻结第一个的话，决策页只剩一行，名额与备选这套机制等于没演示到
-    const keptIds = Array.from(new Set(logs.map((l) => l.candidateId).filter(Boolean))) as number[]
-    let frozen = 0
-    for (const id of keptIds) {
-      try {
-        await evaluationApi.freeze(id)
-        frozen++
-      } catch {
-        // 单个候选冻结失败不该让整条演示中断：决策会把它当作「未冻结」排除
-      }
-    }
-    if (!frozen) await evaluationApi.freeze(candidateId)
-
-    seedStep.value = '⑧ 画布演示：建候选 + 派生一版…'
-    // 演示「二维画布 → 候选 → 版本树」这条路：结构与指标全部由后端引擎实算。
-    // 派生版用的是阿司匹林的同分异构位次（邻位 → 对位），InChIKey 会变，版本树就有了两个节点。
-    let canvasCandidateId = 0
-    let versionCandidateId = 0
-    try {
-      const canvas = await manualCandidateApi.create(projectId, 'CC(=O)Oc1ccccc1C(=O)O', '画布·阿司匹林')
-      canvasCandidateId = canvas.candidateId
-      await evaluationApi.freeze(canvasCandidateId)
-      const version = await manualCandidateApi.createVersion(
-        canvasCandidateId,
-        'CC(=O)Oc1ccc(cc1)C(=O)O',
-        '乙酰氧基从邻位挪到对位（演示写回）',
-        'C4'
-      )
-      versionCandidateId = version.candidateId
-      await evaluationApi.freeze(versionCandidateId)
-    } catch (e) {
-      // 引擎不可用时不该让整条演示失败：前面几步已经产生了可看的数据
-      notice.value = `画布演示跳过（${(e as ApiError)?.message || '引擎不可用'}）；`
-    }
-
-    seedStep.value = '⑨ 缺口诊断…'
-    const gaps = await editApi.diagnose(versionCandidateId || canvasCandidateId || candidateId)
-
-    seedStep.value = '⑩ 生成决策…'
-    // 演示的终点就是决策：名额、排名、否决理由、回放指纹全在这一页
-    const decision = await decisionApi.create(projectId, { decisionNote: '一键体验生成的决策' })
-
-    notice.value =
-      (notice.value || '') +
-      `完成：项目 #${projectId}、冻结 ${frozen} 个生成候选` +
-      (versionCandidateId ? ` + 画布候选 #${canvasCandidateId} → 派生 v2 #${versionCandidateId}` : '') +
-      `、诊断 ${gaps.gaps.length} 项可修缺口、决策 ${decision.decisionNo}（名额 ${decision.capacity ?? '—'}，` +
-      `选中 ${decision.selectedCount}，备选 ${decision.backupCount}）`
-    await loadAll()
-    router.push(`/design/projects/${projectId}/decision`)
-  } catch (e) {
-    error.value = `${seedStep.value}失败：${(e as ApiError)?.message || '未知错误'}`
-  } finally {
-    seeding.value = false
-    seedStep.value = ''
+  const result = await demo.run()
+  if (demo.error.value) {
+    error.value = demo.error.value
+    return
   }
-}
-
-/** 取 EGFR；没有就用第一个靶点。靶点是项目必填项 */
-async function pickTarget(): Promise<number> {
-  const res = await requirementApi.listTargets()
-  const list = res.list ?? []
-  const picked = list.find((t) => t.name === 'EGFR') ?? list[0]
-  if (!picked) {
-    throw new Error('靶点库里没有可用靶点，无法建项目')
+  if (demo.notice.value) notice.value = demo.notice.value
+  await loadAll()
+  if (result?.route) {
+    // 小白模式下跑完，顺手在结果页浮出「本次小结」；专业模式不打扰
+    if (novice.enabled) novice.openEnding()
+    router.push(result.route)
   }
-  return picked.id
-}
-/** 分子形式下拉：优先小分子（当前只有小分子能做真指标计算） */
-function pickModality(items: { code: string; name: string; id: number }[] | null): number {
-  if (!items || !items.length) return 1
-  const small = items.find((i) => /SMALL|小分子/i.test(`${i.code} ${i.name}`))
-  return (small ?? items[0]).id
 }
 
 </script>

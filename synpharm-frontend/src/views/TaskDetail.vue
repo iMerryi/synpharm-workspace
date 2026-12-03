@@ -4,6 +4,8 @@
     <main class="task-detail__content">
       <router-link to="/tasks" class="task-detail__back">← 返回任务列表</router-link>
 
+      <NoviceTip />
+
       <div v-if="loading" class="task-detail__state">加载中…</div>
       <div v-else-if="error" class="task-detail__state task-detail__state--error">{{ error }}</div>
       <div v-else-if="!task" class="task-detail__state">未找到该任务</div>
@@ -43,6 +45,7 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getTask } from '@/api/task'
 import Sidebar from '@/components/Sidebar.vue'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 import type { TaskDetail } from '@/types'
 
 const route = useRoute()

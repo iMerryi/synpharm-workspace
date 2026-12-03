@@ -85,6 +85,13 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      // 术语词典：新手模式关掉后也能进，用来随时查词
+      path: '/glossary',
+      name: 'Glossary',
+      component: () => import('@/views/Glossary.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/design',
       name: 'Design',
       component: () => import('@/views/Design.vue'),

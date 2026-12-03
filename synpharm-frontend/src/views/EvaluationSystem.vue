@@ -9,6 +9,8 @@
           subtitle="指标口径 → 发起评价 → 能力边界：先知道「评什么、用什么评」，再决定要不要跑"
         />
 
+        <NoviceTip />
+
         <EngineStatusBar show-probe-at />
 
         <TabBar v-model="currentTab" :tabs="TABS" />
@@ -50,6 +52,7 @@ import PredictPanel from '@/components/evaluation/PredictPanel.vue'
 import MetricsPanel from '@/components/evaluation/MetricsPanel.vue'
 import BoundaryPanel from '@/components/evaluation/BoundaryPanel.vue'
 import EngineStatusBar from '@/components/evaluation/EngineStatusBar.vue'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 
 const TABS = [
   { key: 'overview', label: '概览', icon: '📊' },

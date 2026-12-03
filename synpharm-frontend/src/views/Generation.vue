@@ -11,6 +11,8 @@
       </template>
     </PageHeader>
 
+    <NoviceTip />
+
     <p v-if="error" class="banner banner--danger">{{ error }}</p>
     <p v-if="notice" class="banner banner--ok">{{ notice }}</p>
 
@@ -252,6 +254,7 @@ import type { GenerationCreateRequest, GenerationRun, GenerationVerdict } from '
 import { requirementApi } from '@/api/requirement'
 import { useFlowStore } from '@/stores/flow'
 import type { ApiError } from '@/utils/request'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 
 /**
  * 生成页（阶段 C）。

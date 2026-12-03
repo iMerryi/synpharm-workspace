@@ -20,6 +20,8 @@
       </template>
     </PageHeader>
 
+    <NoviceTip />
+
     <p v-if="error" class="banner banner--danger">{{ error }}</p>
     <p v-if="notice" class="banner banner--ok">{{ notice }}</p>
 
@@ -175,6 +177,7 @@ import type {
   ProjectTargetBind,
   TargetBrief
 } from '@/api/requirement'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 
 /**
  * 需求分析页（阶段 B）。

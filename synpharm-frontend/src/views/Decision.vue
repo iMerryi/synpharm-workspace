@@ -31,6 +31,9 @@
         </template>
       </PageHeader>
 
+      <NoviceTip />
+      <NoviceEnding />
+
       <p v-if="error" class="banner banner--danger">{{ error }}</p>
       <p v-if="notice" class="banner banner--ok">{{ notice }}</p>
 
@@ -586,6 +589,8 @@ import {
   labelOf
 } from '@/utils/designLabels'
 import type { ApiError } from '@/utils/request'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
+import NoviceEnding from '@/components/novice/NoviceEnding.vue'
 
 const route = useRoute()
 const projectId = Number(route.params.projectId)

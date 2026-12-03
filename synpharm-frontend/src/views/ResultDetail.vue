@@ -4,6 +4,8 @@
     <main class="result-detail__content">
       <router-link to="/results" class="result-detail__back">← 返回结果列表</router-link>
 
+      <NoviceTip />
+
       <div v-if="loading" class="result-detail__empty">
         加载中…
       </div>
@@ -62,6 +64,7 @@ import { ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { resultApi } from '@/api/predict'
 import Sidebar from '@/components/Sidebar.vue'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 import type { PredictionResult } from '@/types'
 
 const router = useRouter()

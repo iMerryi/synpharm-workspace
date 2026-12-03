@@ -11,6 +11,8 @@
           </template>
         </PageHeader>
 
+        <NoviceTip />
+
         <p v-if="error" class="banner banner--danger">{{ error }}</p>
 
         <div class="lb__cols">
@@ -331,6 +333,7 @@ import {
   type LibraryTagChip
 } from '@/api/library'
 import type { ApiError } from '@/utils/request'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 
 /**
  * 库页面（`/library`）。

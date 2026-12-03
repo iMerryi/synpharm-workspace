@@ -74,6 +74,58 @@
           <span class="nav__label">{{ item.label }}</span>
         </router-link>
       </div>
+
+      <!-- 帮助：小白指南是弹窗（不是路由），术语词典是独立页面 -->
+      <div class="nav__group">
+        <p class="nav__group-label">
+          <span>帮助</span>
+          <i class="nav__group-rule" aria-hidden="true" />
+        </p>
+        <button
+          type="button"
+          class="nav__link nav__link--action"
+          :title="collapsed ? '帮助 · 小白指南' : '小白指南'"
+          @click="novice.openGuide()"
+        >
+          <svg class="nav__icon" viewBox="0 0 24 24" aria-hidden="true"
+               fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path v-for="(d, i) in ICONS.help" :key="i" :d="d" />
+          </svg>
+          <span class="nav__label">小白指南</span>
+        </button>
+        <router-link
+          to="/glossary"
+          class="nav__link"
+          :class="{ 'nav__link--active': route.path === '/glossary' }"
+          :title="collapsed ? '帮助 · 术语词典' : '术语词典'"
+        >
+          <svg class="nav__icon" viewBox="0 0 24 24" aria-hidden="true"
+               fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path v-for="(d, i) in ICONS.book" :key="i" :d="d" />
+          </svg>
+          <span class="nav__label">术语词典</span>
+        </router-link>
+      </div>
+
+      <!-- 小白模式：常驻侧栏底部，答辩现场一眼可见、随时可拨 -->
+      <div class="nav__mode">
+        <button
+          type="button"
+          class="nav__mode-btn"
+          role="switch"
+          :aria-checked="novice.enabled"
+          :title="novice.enabled ? '关闭小白模式' : '开启小白模式'"
+          @click="novice.toggle()"
+        >
+          <span class="nav__mode-track" :class="{ 'nav__mode-track--on': novice.enabled }" aria-hidden="true">
+            <span class="nav__mode-thumb" />
+          </span>
+          <span v-if="!collapsed" class="nav__mode-label">小白模式</span>
+          <span v-if="!collapsed" class="nav__mode-state">{{ novice.enabled ? '开' : '关' }}</span>
+        </button>
+      </div>
     </nav>
 
     <div class="nav__user">
@@ -135,6 +187,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useFlowStore } from '@/stores/flow'
+import { useNoviceStore } from '@/stores/novice'
 
 interface NavItem {
   path: string
@@ -198,11 +251,23 @@ const ICONS: Record<string, string[]> = {
     'M12 12.5v8.6'
   ],
   // 列表点：任务
-  tasks: ['M9 6.2h11', 'M9 12h11', 'M9 17.8h11', 'M4.6 6.2h.01', 'M4.6 12h.01', 'M4.6 17.8h.01']
+  tasks: ['M9 6.2h11', 'M9 12h11', 'M9 17.8h11', 'M4.6 6.2h.01', 'M4.6 12h.01', 'M4.6 17.8h.01'],
+  // 问号圆圈：小白指南
+  help: [
+    'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2Z',
+    'M9.7 9.4a2.4 2.4 0 0 1 4.7.6c0 1.6-2.3 1.9-2.3 3.4',
+    'M12.1 16.9h.01'
+  ],
+  // 打开的书：术语词典
+  book: [
+    'M4.2 5.4a1.4 1.4 0 0 1 1.4-1.4h5.2v14.6H5.6a1.4 1.4 0 0 1-1.4-1.4V5.4Z',
+    'M19.8 5.4a1.4 1.4 0 0 0-1.4-1.4h-5.2v14.6h5.2a1.4 1.4 0 0 0 1.4-1.4V5.4Z'
+  ]
 }
 
 const authStore = useAuthStore()
 const flowStore = useFlowStore()
+const novice = useNoviceStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -676,6 +741,20 @@ onMounted(() => {
   transition: color $transition-fast, opacity $transition-fast;
 }
 
+/* 导航里的按钮项（小白指南）：与 router-link 共用 .nav__link 的外观 */
+.nav__link--action {
+  width: 100%;
+  border: 0;  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $accent-light;
+    outline-offset: -2px;
+  }
+}
+
 .nav__label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -854,6 +933,79 @@ onMounted(() => {
     outline: 2px solid $accent-light;
     outline-offset: 1px;
   }
+}
+
+/* ---------------- 小白模式开关（常驻底部） ---------------- */
+
+.nav__mode {
+  margin-top: auto;
+  padding: $spacing-sm 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nav__mode-btn {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transition: background $transition-fast, color $transition-fast;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent-light;
+    outline-offset: 1px;
+  }
+}
+
+.nav__mode-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background $transition-fast;
+
+  &--on {
+    background: $accent-color;
+
+    .nav__mode-thumb {
+      left: 19px;
+    }
+  }
+}
+
+.nav__mode-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: left $transition-fast;
+}
+
+.nav__mode-label {
+  font-size: $font-size-sm;
+  white-space: nowrap;
+}
+
+.nav__mode-state {
+  margin-left: auto;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 /* ---------------- 收起开关 ---------------- */

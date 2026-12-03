@@ -20,6 +20,8 @@
       </template>
     </PageHeader>
 
+    <NoviceTip />
+
     <p v-if="error" class="banner banner--danger">{{ error }}</p>
     <p v-if="notice" class="banner banner--ok">{{ notice }}</p>
 
@@ -198,6 +200,7 @@ import { evaluationApi, editApi, actionLabel, dimensionLabel, guardMeta } from '
 import { candidatePredictionApi, type CandidatePrediction } from '@/api/candidate'
 import type { CandidateTree as TreeData, EditGapReport, EditImpact, EvaluationFreeze } from '@/api/evaluation'
 import type { ApiError } from '@/utils/request'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 
 /**
  * 评估与编辑页（阶段 D）。

@@ -23,6 +23,8 @@
         <button class="profile__hero-btn" @click="openEditProfile">编辑昵称</button>
       </header>
 
+      <NoviceTip />
+
       <div class="profile__body">
         <!-- ==================== 左侧锚点导航 ==================== -->
         <aside class="profile__nav" aria-label="个人中心导航">
@@ -56,6 +58,42 @@
               <span class="row__value">{{ emailDisplay }}</span>
               <span class="row__arrow" aria-hidden="true">›</span>
             </button>
+          </section>
+
+          <!-- ---------- 偏好设置 ---------- -->
+          <section id="preferences" class="panel">
+            <h2 class="panel__title">偏好设置</h2>
+
+            <div class="pref">
+              <div class="pref__text">
+                <p class="pref__label">
+                  小白模式
+                  <span class="pref__state">{{ novice.enabled ? '已开启' : '已关闭' }}</span>
+                </p>
+                <p class="pref__desc">
+                  开启后，每个页面顶部会有一句话告诉你「这一步在解决什么、为什么值得做」；
+                  专业词旁会出现「？」，一键体验会一步一步停下来讲人话。
+                  随时可以关掉，关掉就是干净的专业版。
+                </p>
+              </div>
+              <button
+                type="button"
+                class="pref__switch"
+                role="switch"
+                :aria-checked="novice.enabled"
+                :aria-label="`小白模式：${novice.enabled ? '已开启' : '已关闭'}`"
+                @click="novice.toggle()"
+              >
+                <span class="pref__track" :class="{ 'pref__track--on': novice.enabled }" aria-hidden="true">
+                  <span class="pref__thumb" />
+                </span>
+              </button>
+            </div>
+
+            <div class="pref__actions">
+              <button type="button" class="btn" @click="novice.openGuide()">打开小白指南</button>
+              <router-link to="/glossary" class="btn">打开术语词典</router-link>
+            </div>
           </section>
 
           <!-- ---------- 使用统计 ---------- -->
@@ -377,16 +415,20 @@ import { taskApi, resultApi } from '@/api/predict'
 import { favoriteApi } from '@/api/favorite'
 import { authApi, type LoginLogItem, type UserDTO } from '@/api/auth'
 import Sidebar from '@/components/Sidebar.vue'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
+import { useNoviceStore } from '@/stores/novice'
 import StatCard from '@/components/ui/StatCard.vue'
 import StatusTag from '@/components/ui/StatusTag.vue'
 import type { Task } from '@/types'
 
 const authStore = useAuthStore()
+const novice = useNoviceStore()
 const router = useRouter()
 
 /** 左侧锚点导航。id 必须与 template 中 section 的 id 一致 */
 const SECTIONS = [
   { id: 'security', label: '账号安全', icon: '🔐' },
+  { id: 'preferences', label: '偏好设置', icon: '🎛️' },
   { id: 'stats', label: '使用统计', icon: '📊' },
   { id: 'research', label: '科研档案', icon: '🧬' },
   { id: 'logs', label: '登录记录', icon: '🕘' },
@@ -1024,6 +1066,100 @@ onUnmounted(() => {
     border-color: rgba(239, 68, 68, 0.25);
     background: rgba(239, 68, 68, 0.02);
   }
+}
+
+/* 偏好设置：一行开关 + 说明 */
+.pref {
+  display: flex;
+  gap: $spacing-md;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: $spacing-sm;
+  padding: $spacing-md;
+  border: 1px solid $color-border;
+  border-radius: $radius-control;
+  background: $bg-secondary;
+}
+
+.pref__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pref__label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $color-text;
+}
+
+.pref__state {
+  padding: 1px 6px;
+  border-radius: $radius-pill;
+  background: rgba($accent-color, 0.12);
+  font-size: 10px;
+  font-weight: $font-weight-medium;
+  color: $accent-dark;
+}
+
+.pref__desc {
+  margin: 4px 0 0;
+  font-size: $font-size-xs;
+  line-height: 1.7;
+  color: $color-text-faint;
+}
+
+.pref__switch {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $accent-light;
+    outline-offset: 2px;
+  }
+}
+
+.pref__track {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 22px;
+  border-radius: $radius-pill;
+  background: $color-border;
+  transition: background $transition-fast;
+
+  &--on {
+    background: $accent-color;
+
+    .pref__thumb {
+      left: 21px;
+    }
+  }
+}
+
+.pref__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: left $transition-fast;
+}
+
+.pref__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
 }
 
 .panel__head {

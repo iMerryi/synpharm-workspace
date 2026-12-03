@@ -9,6 +9,8 @@
           subtitle="结果、任务与并排对比：评价跑过什么、结论是什么、不同分子差在哪"
         />
 
+        <NoviceTip />
+
         <TabBar v-model="currentTab" :tabs="TABS" />
 
         <RecordsPanel v-if="activeTab === 'records'" />
@@ -35,6 +37,7 @@ import TabBar from '@/components/ui/TabBar.vue'
 import RecordsPanel from '@/components/evaluation/RecordsPanel.vue'
 import TasksPanel from '@/components/evaluation/TasksPanel.vue'
 import ComparePanel from '@/components/evaluation/ComparePanel.vue'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 
 const TABS = [
   { key: 'records', label: '评价结果', icon: '📈' },

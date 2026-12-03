@@ -58,6 +58,8 @@
 
       </header>
 
+      <NoviceTip />
+
       <!-- 从侧栏直接进入时没有上下文，这里明确说明画的是示例结构，避免误认 -->
       <div v-if="isDemo" class="visualization__demo-note">
         当前为<strong>示例结构</strong>（{{ targetName }}）。从「评价记录」打开某条预测结果，
@@ -494,6 +496,7 @@ import { resultApi } from '@/api/predict'
 import type { PredictionResult } from '@/types'
 
 import Sidebar from '@/components/Sidebar.vue'
+import NoviceTip from '@/components/novice/NoviceTip.vue'
 
 import MolstarViewer from '@/components/protein/MolstarViewer.vue'
 

@@ -5,6 +5,10 @@
         <component :is="Component" />
       </transition>
     </router-view>
+
+    <!-- 新手模式的两个全局弹窗：挂在这里，任何页面都能触发，切页不丢状态 -->
+    <NoviceFirstRun />
+    <NoviceGuide />
   </div>
 </template>
 
@@ -12,6 +16,8 @@
 // authStore.init() 已在 main.ts 中（router 安装前）完成，避免重复初始化
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import NoviceFirstRun from '@/components/novice/NoviceFirstRun.vue'
+import NoviceGuide from '@/components/novice/NoviceGuide.vue'
 
 const route = useRoute()
 
