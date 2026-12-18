@@ -1,0 +1,18 @@
+# 后加迁移清单（按顺序执行，一行一个文件名，支持 # 注释）
+#
+# 背景：MySQL 官方镜像只在数据卷为空时执行 sql/ 下的脚本。
+# 已部署环境的数据卷非空，后加的脚本永远不会自动执行（候选回写 500、乱码未修复都是这个原因）。
+#
+# 约定：
+#   1) 新加的可重复执行脚本（CREATE TABLE IF NOT EXISTS / 条件 UPDATE）登记到这里，
+#      `docker compose up -d` 时由 migrate 一次性服务补齐；
+#   2) 只登记「幂等」脚本——首次起库时 initdb 会先跑一遍，migrate 可能再跑一遍；
+#   3) 不要登记 00~49 的基线脚本：它们只在空数据卷时执行，重复执行会建表冲突。
+#
+# 已登记的脚本会记录到 synpharm_core.schema_migration_log（文件名 + 内容 sha256 前 16 位），
+# 内容没变就 SKIP，内容变了自动重跑。
+
+50_candidate_prediction.sql
+51_schema_seed_log.sql
+52_fix_mojibake_2026-12.sql
+53_metric_prediction_source.sql

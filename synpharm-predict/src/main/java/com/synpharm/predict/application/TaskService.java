@@ -1,6 +1,5 @@
 package com.synpharm.predict.application;
 
-import com.synpharm.predict.api.dto.PredictResultResponse;
 import com.synpharm.predict.domain.model.PredictTask;
 
 import java.util.List;
@@ -80,12 +79,4 @@ public interface TaskService {
      * @param taskId 任务ID
      */
     void deleteTask(Long taskId);
-
-    /**
-     * 执行任务预测
-     * 
-     * @param taskId 任务ID
-     * @return 预测结果列表
-     */
-    List<PredictResultResponse> executeTask(Long taskId);
 }

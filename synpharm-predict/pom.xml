@@ -76,6 +76,12 @@
             <artifactId>synpharm-common</artifactId>
         </dependency>
 
+        <!-- 服务间契约：/internal/predictions 的响应形状必须与调用方（core）共用一份定义 -->
+        <dependency>
+            <groupId>com.synpharm</groupId>
+            <artifactId>synpharm-api</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
