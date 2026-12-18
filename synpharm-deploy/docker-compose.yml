@@ -67,6 +67,36 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
+  # 一次性迁移：补齐「已有数据卷」漏跑的后加 SQL
+  #
+  # MySQL 官方镜像只在数据卷为空时执行 sql/ 下的脚本。已有环境升级后，
+  # 新加的表（如 candidate_prediction）永远不会建，接口直接 500。
+  # 本服务按 sql/migrations.manifest 顺序执行，执行记录写在
+  # synpharm_core.schema_migration_log，内容没变则 SKIP，天然幂等。
+  #
+  # 只登记幂等脚本；基线 00~49 不要放进来（重复执行会建表冲突）。
+  # ---------------------------------------------------------------------------
+  migrate:
+    image: mysql:8.0
+    container_name: synpharm-migrate
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_ROOT_USER: root
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${CORE_DB_NAME:-synpharm_core}
+    volumes:
+      - ./sql:/sql:ro
+      - ./scripts:/scripts:ro
+    entrypoint: ["sh", "/scripts/apply-migrations.sh"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - synpharm
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
   # Redis 7（缓存 / 验证码 / Token 黑名单）
   # ---------------------------------------------------------------------------
   redis:
@@ -272,6 +302,9 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      # 迁移必须先成功，否则新表不存在，候选回写等接口会 500
+      migrate:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
       nacos:

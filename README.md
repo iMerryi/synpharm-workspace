@@ -386,21 +386,20 @@ mvn -o -pl synpharm-core test     # 单模块（425 个）
 - **自动编辑动作**（按缺口推荐「加取代基」并自动生成结构）依赖 `crem` 引擎，尚未部署；
   当前是人在画布上改、系统负责把结果合法地记进版本树。
 - **阶段 7（湿实验回流）与阶段 8（真编辑引擎接入）尚未开始。**
-- **预测域与设计域尚未打通**：评估冻结的 `weight_coverage` 目前只有 33.3%（小分子 10 个指标里
-  只有 QED / LIPINSKI_PASS / PAINS_HITS / BRENK_HITS 能算，权重 0.35 / 1.05）。
-  剩下 6 个里有 4 个的语义本来就是预测域的产物：
+- **预测域与设计域已单向打通（2026-12-13）**：评估冻结时按 `metric_prediction_source`
+  表的口径向预测域取最近结论，回填 `DTI_CONFIDENCE`（权重 0.30）与 `DDI_PROBABILITY`（0.05），
+  小分子权重覆盖率 **33.3% → 上限 66.7%**（前提：该分子确实跑过对应预测）。
+  取不到就进 `missingMetrics`，绝不填 0；每条回填在 `scores[].note` 里写明来源与
+  `REAL / SIMULATED`。取数只发生在**评估冻结**这一处，生成流水线仍是毫秒级。
+  仍缺的两个指标不是代码问题：
 
-  | 指标码 | 权重 | 应该来自 |
+  | 指标码 | 权重 | 为什么还缺 |
   |---|---|---|
-  | `DTI_CONFIDENCE` | 0.30 | DTI 预测置信度 |
-  | `SELECTIVITY_INDEX` | 0.10 | 靶点 vs 反靶点的 DTI 差值 |
-  | `VINA_AFFINITY` | 0.10 | 对接打分（需要口袋，即基线块 2） |
-  | `DDI_PROBABILITY` | 0.05 | DDI 预测概率 |
+  | `SELECTIVITY_INDEX` | 0.10 | 需要主靶点 vs 反靶点两次 DTI，当前没有反靶点预测数据 |
+  | `VINA_AFFINITY` | 0.10 | 需要对接引擎（vina）实际打分，尚未部署；DTI 是分类模型，没有回归亲和力可挪用 |
 
-  这 4 个能回填的话覆盖率从 33.3% 升到 **85.7%**。最小闭环：`core` 加内部端点读 `predict`
-  既有结果 → 新增映射表 `metric_prediction_source`（口径放表里而非代码里，才可解释）→
-  只在**评估冻结**时拉取（不进生成阶段，否则毫秒级流水线变分钟级），取不到就记进 `missingMetrics`
-  并把 `realness`（REAL / SIMULATED）写进 `scores[].note`。
+  预测结论的 `targetName` 继承预测域现状（DTI 标签仍写死 EGFR，见 `C-04`），
+  因此回填说明里会同时带上预测记录里的靶点名，避免把别的靶点的数当成自己的。
   **明确不做**：不让预测值绕过硬约束；不在候选排序里偷偷混入预测分。
 
 ---
@@ -438,3 +437,4 @@ mvn -o -pl synpharm-core test     # 单模块（425 个）
 | v1.12.0 | 2026-10-19 | 单体源码目录删除（零端点后 3 天）；`.idea` / 脚本 / 编排引用同步 |
 | v1.13.0 | 2026-10-22 | **服务收敛**：design + asset + platform 合并为 `synpharm-core`（21 表 / 单库单账号） |
 | **v2.0.0** | **2026-11-04** | **服务拆分做到底**：① platform / asset 重新独立成服务（各占一个 schema）；② 新增 `synpharm-api` 承载 Feign 契约，内部令牌头自动注入；③ 路径收敛为 `/api/platform/**`，旧的 `/api/design/tools\|capabilities`、`/api/system/**` 变 404；④ 设计域命令面板改 Feign，platform 停机返回 **503** 而非空清单；⑤ **Java 服务扁平化到仓库根**，根 `pom.xml` 即多模块聚合，`.dockerignore` 相应重写。实测：9 模块编译通过、单测 528、Nacos 6 服务、14 套 e2e 410 项全绿 |
+| v2.1.0 | 2026-12-13 | **评级跨域打通**：新增 `metric_prediction_source` 口径表 + `predict` 的 `/internal/predictions/latest`，评估冻结回填 `DTI_CONFIDENCE` / `DDI_PROBABILITY`，覆盖率上限 66.7%；`scores[].note` 带来源与 REAL/SIMULATED；**清除** `PredictUtils` 假数据类与 `TaskServiceImpl#executeTask`（D-05 随之消失） |

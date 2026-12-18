@@ -104,6 +104,28 @@ MYSQL_ROOT_PASSWORD=*** bash synpharm-deploy/scripts/apply-seeds.sh
 已执行且脚本内容未变化时输出 `SKIP`。`--dry-run` 只打印计划，`--force` 忽略登记表重跑。
 必须用 root 账号（37 需要跨库写 `synpharm_platform.design_tool`，48 需要建表与重建唯一键）。
 
+## 增量 SQL 自动补齐（migrate）
+
+同一条限制也适用于**建表/修数据的增量脚本**：数据卷非空时，后加的 `50_candidate_prediction.sql`
+不会执行，候选回写会直接 500。因此增加了一个一次性服务 `migrate`，`docker compose up -d`
+时自动运行：
+
+1. 读取 [sql/migrations.manifest](sql/migrations.manifest)（一行一个脚本，`#` 注释）；
+2. 按顺序执行未登记或内容已变化的脚本；
+3. 执行记录写入 `synpharm_core.schema_migration_log`（文件名 + 内容 sha256 前 16 位）。
+
+```bash
+# 正常启动即自动执行；也可单独跑
+docker compose run --rm migrate
+docker compose run --rm migrate --dry-run   # 只看计划
+docker compose run --rm migrate --force     # 忽略登记表全部重跑
+```
+
+**新增迁移的约定**：脚本必须幂等（`CREATE TABLE IF NOT EXISTS` 或条件 `UPDATE`），
+然后把文件名追加到 `sql/migrations.manifest`。不要把 `00`~`49` 的基线脚本放进去——
+首次起库时 initdb 已经执行过，重复执行会建表冲突。`core` 服务已改为等待
+`migrate` 成功后再启动，迁移失败会直接挡住启动，避免带着缺表跑起来。
+
 ## 项目文档
 
 [docs/](docs/) 目录（随本仓库分发）：

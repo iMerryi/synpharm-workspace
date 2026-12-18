@@ -41,7 +41,7 @@ class DDIService(BaseAlgo):
         DDI 的预测对象是「药物对」，不存在单一靶点，所以：
 
         * `target_id` 用药物对本身标识（DrugBank ID 以 `-` 连接），
-          与后端 {@code PredictUtils} 中 DDI 的既有约定一致；
+          供设计域按「药物对」回查同一条结论；
           此前硬编码的 `DDI_TARGET` 是一个看起来像真实靶点的伪造标识。
         * `target_name` 保留为人类可读的语义标签，供前端直接展示。
         * `binding_affinity` / `interactions` 对 DDI 无意义，保持为空。

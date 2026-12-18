@@ -146,6 +146,23 @@ $foreign = Invoke-Json 'GET' '/api/design/candidates/1/predictions' $null $token
 Check 'link.foreignCandidate404' ($foreign.Status -eq 404 -and $foreign.Body.errorCode -eq 'CANDIDATE_NOT_FOUND') `
   "status=$($foreign.Status) code=$($foreign.Body.errorCode)"
 
+# ---------------------------------------------------------------- 评级跨域打通
+# 回写过的 DTI 结论必须能被评估冻结取到：值进 scores、来源与 realness 进 note，
+# 而没回写的 DDI 仍要如实留在 missingMetrics（不能因为「有预测域」就当作算出来了）。
+$fzCand = Invoke-Json 'POST' "/api/design/candidates/$candId/evaluation:freeze" @{} $token
+$fc = $fzCand.Body.data
+Check 'link.evalFreeze' ($fzCand.Status -eq 200 -and [bool]$fc.freezeNo) `
+  "status=$($fzCand.Status) freeze=$($fc.freezeNo) msg=$($fzCand.Body.message)"
+$dtiScore = $fc.scores.DTI_CONFIDENCE
+Check 'link.predictionBackfill' ($null -ne $dtiScore.value -and [decimal]$dtiScore.value -eq 0.8612) `
+  "value=$($dtiScore.value)"
+Check 'link.predictionRealness' ("$($dtiScore.note)" -match 'REAL') "note=$($dtiScore.note)"
+Check 'link.coverageImproved' ([decimal]$fc.weightCoverage -gt 0.5) "coverage=$($fc.weightCoverage)"
+Check 'link.ddiStillMissing' (@($fc.missingMetrics) -contains 'DDI_PROBABILITY') `
+  "missing=$((@($fc.missingMetrics)) -join ',')"
+Check 'link.predictLookupTrace' ($null -ne $fc.engineVersions.prediction_lookup) `
+  "lookup=$($fc.engineVersions.prediction_lookup) returned=$($fc.engineVersions.prediction_metrics_returned)"
+
 $del = Invoke-Json 'DELETE' "/api/design/candidates/$candId/predictions/$($a1.Body.data.id)" $null $token
 $after = Invoke-Json 'GET' "/api/design/candidates/$candId/predictions" $null $token
 $afterRows = @()
