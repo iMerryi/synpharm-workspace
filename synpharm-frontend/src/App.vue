@@ -6,9 +6,10 @@
       </transition>
     </router-view>
 
-    <!-- 新手模式的两个全局弹窗：挂在这里，任何页面都能触发，切页不丢状态 -->
+    <!-- 新手模式的全局浮层：挂在这里，任何页面都能触发，切页不丢状态 -->
     <NoviceFirstRun />
     <NoviceGuide />
+    <DemoDock />
   </div>
 </template>
 
@@ -18,6 +19,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import NoviceFirstRun from '@/components/novice/NoviceFirstRun.vue'
 import NoviceGuide from '@/components/novice/NoviceGuide.vue'
+import DemoDock from '@/components/novice/DemoDock.vue'
 
 const route = useRoute()
 

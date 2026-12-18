@@ -55,6 +55,16 @@
                 <label class="pc__label">{{ getSecondInputLabel() }}</label>
                 <button v-if="secondInputValue" class="pc__clear" @click="clearSecondInput" title="清空">✕</button>
               </div>
+              <!-- 靶点选择：从靶点库里挑，避免让用户自己背 UniProt ID；下方输入框仍可手填 -->
+              <SpSelect
+                v-if="selectedType === 'dti'"
+                v-model="selectedTargetId"
+                class="pc__target-pick"
+                :options="targetOptions"
+                placeholder="从靶点库选择（也可直接输入 UniProt ID）"
+                block
+                @change="onTargetPicked"
+              />
               <input
                 v-model="secondInputValue"
                 type="text"
@@ -307,6 +317,7 @@ import { predictApi, batchApi, type BatchStatus } from '@/api/predict'
 import { candidatePredictionApi } from '@/api/candidate'
 import { favoriteApi } from '@/api/favorite'
 import { platformApi, type CapabilitiesResponse } from '@/api/platform'
+import { targetApi, type TargetDetail } from '@/api/target'
 import SpSelect from '@/components/ui/SpSelect.vue'
 import type { PredictionResult } from '@/types'
 
@@ -330,6 +341,42 @@ const savingResult = ref(false)
 const savedResult = ref(false)
 const capabilities = ref<CapabilitiesResponse | null>(null)
 const capabilitiesLoaded = ref(false)
+const targets = ref<TargetDetail[]>([])
+const selectedTargetId = ref<number | null>(null)
+
+const targetOptions = computed(() =>
+  targets.value.map((t) => ({
+    value: t.id,
+    label: t.uniprotId ? `${t.name}（${t.uniprotId}）` : t.name
+  }))
+)
+
+async function loadTargets(): Promise<void> {
+  try {
+    const res = await targetApi.list({ pageSize: 200 })
+    targets.value = res.list ?? []
+  } catch {
+    // 靶点库不可用时不挡手填：下拉为空，输入框仍可用
+    targets.value = []
+  }
+}
+
+/** 从靶点库选中后，把 UniProt/名称填进表单；用户仍可手动改 */
+function onTargetPicked(value: string | number | null): void {
+  const hit = targets.value.find((t) => t.id === Number(value))
+  if (!hit) return
+  secondInputValue.value = hit.uniprotId || String(hit.id)
+  prefilledTargetName.value = hit.chineseName ? `${hit.name}（${hit.chineseName}）` : hit.name
+  secondInputError.value = ''
+}
+
+/** URL 里带了 targetId（多为 UniProt）时，把下拉同步到对应项 */
+function syncTargetSelection(): void {
+  const raw = secondInputValue.value.trim()
+  if (!raw) return
+  const hit = targets.value.find((t) => t.uniprotId === raw)
+  if (hit) selectedTargetId.value = hit.id
+}
 
 /** 明确不可用（models[key] === false）时才拦截提交；null 只提示、不阻断 */
 const modelUnavailableReason = computed(() => {
@@ -451,9 +498,11 @@ async function refreshCapabilities(): Promise<void> {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   applyTargetFromQuery()
   refreshCapabilities()
+  await loadTargets()
+  syncTargetSelection()
 })
 
 const predictionTypes: Array<{ value: 'ppi' | 'dti' | 'ddi', label: string, icon: string, description: string }> = [
@@ -1892,6 +1941,11 @@ const goToVisualization = () => {
   padding: 2px 6px;
   border-radius: $border-radius-sm;
   &:hover { color: $error-color; background: rgba(239, 68, 68, 0.08); }
+}
+
+/* 靶点下拉：比输入框略矮一档，避免和「VS」抢视觉重心 */
+.pc__target-pick {
+  margin-bottom: 8px;
 }
 
 .pc__input {

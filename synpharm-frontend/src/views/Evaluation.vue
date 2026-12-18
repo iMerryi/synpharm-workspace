@@ -14,7 +14,13 @@
         <button type="button" class="btn" :disabled="!focusNode" @click="sendToEvaluation">
           送进评价体系
         </button>
-        <button type="button" class="btn btn--primary" :disabled="freezing" @click="doFreeze">
+        <button
+          type="button"
+          class="btn btn--primary"
+          data-demo="freeze-evaluation"
+          :disabled="freezing"
+          @click="doFreeze"
+        >
           {{ freezing ? '评估中…' : freeze ? '重新评估并冻结' : '评估并冻结' }}
         </button>
       </template>
@@ -201,6 +207,7 @@ import { candidatePredictionApi, type CandidatePrediction } from '@/api/candidat
 import type { CandidateTree as TreeData, EditGapReport, EditImpact, EvaluationFreeze } from '@/api/evaluation'
 import type { ApiError } from '@/utils/request'
 import NoviceTip from '@/components/novice/NoviceTip.vue'
+import { emitDemoEvent } from '@/utils/demoBridge'
 
 /**
  * 评估与编辑页（阶段 D）。
@@ -345,6 +352,11 @@ async function doFreeze() {
   notice.value = ''
   try {
     freeze.value = await evaluationApi.freeze(candidateId)
+    emitDemoEvent({
+      type: 'evaluation-frozen',
+      candidateId,
+      freezeNo: freeze.value.freezeNo
+    })
     notice.value = `已冻结 ${freeze.value.freezeNo}（覆盖率 ${Math.round((freeze.value.weightCoverage ?? 0) * 100)}%）`
     await loadAll()
   } catch (e) {

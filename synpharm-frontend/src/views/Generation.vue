@@ -29,6 +29,7 @@
           v-if="hasBaseline && !hasRound"
           type="button"
           class="btn btn--sm"
+          data-demo="open-round"
           :disabled="openingRound"
           @click="openRound"
         >
@@ -255,6 +256,7 @@ import { requirementApi } from '@/api/requirement'
 import { useFlowStore } from '@/stores/flow'
 import type { ApiError } from '@/utils/request'
 import NoviceTip from '@/components/novice/NoviceTip.vue'
+import { emitDemoEvent } from '@/utils/demoBridge'
 
 /**
  * 生成页（阶段 C）。
@@ -301,7 +303,8 @@ async function openRound() {
   error.value = ''
   notice.value = ''
   try {
-    await requirementApi.openRound(projectId, '在生成页开启')
+    const round = await requirementApi.openRound(projectId, '在生成页开启')
+    emitDemoEvent({ type: 'round-opened', projectId, roundId: round.id })
     notice.value = '已开启新一轮，可以发起生成了'
     await loadAll()
   } catch (e) {
@@ -405,6 +408,13 @@ async function submit(body: GenerationCreateRequest) {
     activeTab.value = 'detail'
     await loadFirstCandidate(run.id)
     await loadAll()
+    // 一键体验用：用户亲手提交了批次，把首个可评估候选一起带出去
+    emitDemoEvent({
+      type: 'generation-submitted',
+      projectId,
+      runId: run.id,
+      candidateId: firstCandidateId.value ?? undefined
+    })
   } catch (e) {
     // 后端在 400/404 里给的是可操作的中文原因（缺基线 / 搜索空间为空），原样展示
     error.value = (e as ApiError)?.message || '提交生成失败'

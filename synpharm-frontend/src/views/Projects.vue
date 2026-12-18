@@ -34,15 +34,29 @@
 
       <div class="create__grid">
         <label class="field field--wide">
-          <span class="field__label">项目名称 *</span>
+          <span class="field__label">
+            项目名称 *
+            <DemoFieldHint
+              v-if="demo.prefill.value.active"
+              text="体验用的固定名字，方便你在一堆项目里一眼认出这次演示；可以改成你自己的项目名。"
+            />
+          </span>
           <input v-model.trim="form.name" type="text" maxlength="200" class="field__control"
+                 :class="{ 'demo-flash': demo.prefill.value.active && novice.enabled }"
                  placeholder="例：EGFR 小分子亲和力优化" />
         </label>
         <label class="field">
-          <span class="field__label">分子形式 * <TermTip term="modality" /></span>
+          <span class="field__label">
+            分子形式 * <TermTip term="modality" />
+            <DemoFieldHint
+              v-if="demo.prefill.value.active"
+              text="选「小分子」，因为当前只有它能跑真实的指标计算和完整链路。"
+            />
+          </span>
           <SpSelect
             v-model.number="form.modalityId"
             block
+            :class="{ 'demo-flash': demo.prefill.value.active && novice.enabled }"
             :options="modalityOptions"
             value-key="id"
             label-key="name"
@@ -50,10 +64,17 @@
           />
         </label>
         <label class="field">
-          <span class="field__label">主靶点 * <TermTip term="target" /></span>
+          <span class="field__label">
+            主靶点 * <TermTip term="target" />
+            <DemoFieldHint
+              v-if="demo.prefill.value.active"
+              text="优先 EGFR；靶点库里没有时改用第一个靶点，保证演示能完整走通。"
+            />
+          </span>
           <SpSelect
             v-model.number="form.targetId"
             block
+            :class="{ 'demo-flash': demo.prefill.value.active && novice.enabled }"
             :options="targetOptions"
             value-key="id"
             label-key="name"
@@ -61,25 +82,53 @@
           />
         </label>
         <label class="field">
-          <span class="field__label">最少候选数 * <TermTip term="candidate" /></span>
-          <input v-model.number="form.minCandidates" type="number" min="1" class="field__control" />
+          <span class="field__label">
+            最少候选数 * <TermTip term="candidate" />
+            <DemoFieldHint
+              v-if="demo.prefill.value.active"
+              text="至少 3 个，决策页才有得比，能排出「入选」和「备选」。"
+            />
+          </span>
+          <input v-model.number="form.minCandidates" type="number" min="1" class="field__control"
+                 :class="{ 'demo-flash': demo.prefill.value.active && novice.enabled }" />
         </label>
         <label class="field">
-          <span class="field__label">作用机制</span>
+          <span class="field__label">
+            作用机制
+            <DemoFieldHint
+              v-if="demo.prefill.value.active"
+              text="统一填「抑制剂」，让生成和评估有明确方向，演示数据不会太散。"
+            />
+          </span>
           <SpSelect
             v-model="form.moaCode"
             block
+            :class="{ 'demo-flash': demo.prefill.value.active && novice.enabled }"
             :options="moaSelectOptions"
             placeholder="— 暂不指定 —"
           />
         </label>
         <label class="field">
-          <span class="field__label">GPU 配额（小时）</span>
-          <input v-model.number="form.quotaGpuHours" type="number" min="0" class="field__control" />
+          <span class="field__label">
+            GPU 配额（小时）
+            <DemoFieldHint
+              v-if="demo.prefill.value.active"
+              text="给 48 小时，够一条生成 + 评估链路跑完；这是演示用的额度。"
+            />
+          </span>
+          <input v-model.number="form.quotaGpuHours" type="number" min="0" class="field__control"
+                 :class="{ 'demo-flash': demo.prefill.value.active && novice.enabled }" />
         </label>
         <label class="field">
-          <span class="field__label">湿实验名额</span>
-          <input v-model.number="form.quotaWetLab" type="number" min="0" class="field__control" />
+          <span class="field__label">
+            湿实验名额
+            <DemoFieldHint
+              v-if="demo.prefill.value.active"
+              text="8 个湿实验名额，决策页的「名额」取的就是它。"
+            />
+          </span>
+          <input v-model.number="form.quotaWetLab" type="number" min="0" class="field__control"
+                 :class="{ 'demo-flash': demo.prefill.value.active && novice.enabled }" />
         </label>
       </div>
 
@@ -88,6 +137,10 @@
         <span>
           预置一条硬约束「分子量 150~600 Da」
           <em>（基线块4 至少要有一条硬约束才能冻结；建好后可在需求分析页改）</em>
+          <DemoFieldHint
+            v-if="demo.prefill.value.active"
+            text="演示用最直观的一条硬约束：分子量 150~600 Da，太小或太大都不像能成药的分子。"
+          />
         </span>
       </label>
 
@@ -98,6 +151,7 @@
 
       <div class="create__actions">
         <button type="button" class="btn btn--primary" :disabled="creating || !form.name || !form.modalityId || !form.targetId"
+                data-demo="create-project"
                 @click="createProject">
           {{ creating ? '创建中…' : '创建并去补齐基线 →' }}
         </button>
@@ -108,7 +162,7 @@
     <section v-if="!projects.length && !loading" class="empty">
       <EmptyState
         title="还没有项目"
-        description="点右上角「一键体验」会依次建项目、冻结基线、跑一批生成、做评估与缺口诊断，用来把三个阶段的页面都点亮。"
+        description="点右上角「一键体验」会先替你把项目信息填好，再用高亮框带你逐个点页面上的按钮：建项目 → 冻结基线 → 生成 → 评估冻结 → 决策。"
       >
         <button
           v-if="novice.isNovice"
@@ -194,7 +248,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Sidebar from '@/components/Sidebar.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -206,6 +260,8 @@ import { requirementApi } from '@/api/requirement'
 import { generationApi } from '@/api/generation'
 import { useNoviceStore } from '@/stores/novice'
 import { useOneClickDemo } from '@/composables/useOneClickDemo'
+import { emitDemoEvent } from '@/utils/demoBridge'
+import DemoFieldHint from '@/components/novice/DemoFieldHint.vue'
 import type { ProjectBrief } from '@/api/requirement'
 import type { ApiError } from '@/utils/request'
 
@@ -332,6 +388,8 @@ async function createProject() {
     })
     // 按分子形式补入基线指标：只补缺失项，不覆盖用户调过的权重
     await requirementApi.initMetricsFromModality(created.id).catch(() => null)
+    // 一键体验用：告诉悬浮窗「用户已经亲手建好项目」，可以引导下一步
+    emitDemoEvent({ type: 'project-created', projectId: created.id })
     notice.value = `项目已创建（#${created.id}），去补齐基线八块后即可冻结`
     showCreate.value = false
     await loadAll()
@@ -356,9 +414,36 @@ async function loadAll() {
   }
 }
 
+/** 一键体验：把「已经准备好的内容」填进真实表单，让用户核对后自己点创建 */
+async function applyDemoPrefill() {
+  const p = demo.prefill.value
+  if (!p.active) return
+  showCreate.value = true
+  await prepareForm()
+
+  form.value.name = p.name || form.value.name
+  form.value.modalityId = p.modalityId || form.value.modalityId
+  form.value.targetId = p.targetId || form.value.targetId
+  form.value.minCandidates = p.minCandidates
+  form.value.quotaGpuHours = p.quotaGpuHours
+  form.value.quotaWetLab = p.quotaWetLab
+  form.value.withHardRule = true
+  form.value.moaCode = 'INHIBITOR'
+}
+
+// 体验从别的页面开始时，回到本页后同样要能把表单填好
+watch(
+  () => demo.prefill.value,
+  () => {
+    if (demo.prefill.value.active) void applyDemoPrefill()
+  },
+  { deep: true }
+)
+
 onMounted(async () => {
   await loadAll()
   applyQueryPrefill()
+  await applyDemoPrefill()
 })
 
 function go(path: string) {
@@ -390,26 +475,14 @@ async function openEvaluation(p: ProjectBrief) {
 // ---------------------------------------------------------------- 一键体验
 
 /**
- * 用一条真实链路跑通「建项目 → 冻结基线 → 跑候选 → 出决策」。
+ * 一键体验入口：把流程交给右下角的 DemoDock。
  *
- * 具体步骤在 `composables/useOneClickDemo.ts`：项目列表页与「新手指南」
- * 共用同一份实现，避免两处逻辑各写一遍后走偏。
+ * 体验过程中流程会自己切页，所以这里只负责把悬浮窗打开，不在本页等结果。
  */
-async function runDemo() {
+function runDemo() {
   error.value = ''
   notice.value = ''
-  const result = await demo.run()
-  if (demo.error.value) {
-    error.value = demo.error.value
-    return
-  }
-  if (demo.notice.value) notice.value = demo.notice.value
-  await loadAll()
-  if (result?.route) {
-    // 小白模式下跑完，顺手在结果页浮出「本次小结」；专业模式不打扰
-    if (novice.enabled) novice.openEnding()
-    router.push(result.route)
-  }
+  demo.openAndStart()
 }
 
 </script>
@@ -433,6 +506,34 @@ async function runDemo() {
 }
 .empty {
   padding: $spacing-2xl 0;
+}
+
+/* 一键体验：系统替你填过的文本框双闪两下，提示「这不是你自己的输入」 */
+.demo-flash {
+  animation: demo-field-flash 4.2s $ease-out infinite;
+}
+
+@keyframes demo-field-flash {
+  0%,
+  24%,
+  100% {
+    box-shadow: none;
+  }
+
+  6%,
+  18% {
+    box-shadow: 0 0 0 3px rgba($accent-color, 0.22);
+  }
+
+  12% {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-flash {
+    animation: none;
+  }
 }
 
 .create {

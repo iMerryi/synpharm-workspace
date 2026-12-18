@@ -160,8 +160,8 @@
       <div class="cta__inner">
         <h2 class="cta__title">不用注册也能先跑一轮</h2>
         <p class="cta__desc">
-          游客身份同样拥有完整功能，数据只归属你自己；点「一键体验」会自动建项目、冻结基线、
-          跑一批候选、派生一版并生成决策。
+          游客身份同样拥有完整功能，数据只归属你自己；点「一键体验」会替你填好内容、再用高亮框带你亲手点完
+          建项目 → 冻结基线 → 生成候选 → 评估冻结 → 决策。
         </p>
         <div class="cta__actions">
           <button type="button" class="btn btn--primary btn--lg" :disabled="entering" @click="enterPlatform">

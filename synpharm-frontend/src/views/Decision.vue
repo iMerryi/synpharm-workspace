@@ -12,7 +12,13 @@
           <button type="button" class="btn" :disabled="loading" @click="loadAll">
             {{ loading ? '加载中…' : '刷新' }}
           </button>
-          <button type="button" class="btn" :disabled="creating" @click="createDecision">
+          <button
+            type="button"
+            class="btn"
+            data-demo="create-decision"
+            :disabled="creating"
+            @click="createDecision"
+          >
             {{ creating ? '判定中…' : '生成决策' }}
           </button>
           <template v-if="isDraft">
@@ -60,7 +66,13 @@
           title="还没有决策记录"
           description="决策只读「已评估冻结」的候选：先冻结基线 → 跑一批生成 → 对候选做评估冻结，再回到这里生成决策。"
         >
-          <button type="button" class="btn btn--primary" :disabled="creating" @click="createDecision">
+          <button
+            type="button"
+            class="btn btn--primary"
+            data-demo="create-decision"
+            :disabled="creating"
+            @click="createDecision"
+          >
             {{ creating ? '判定中…' : '生成决策' }}
           </button>
         </EmptyState>
@@ -591,6 +603,7 @@ import {
 import type { ApiError } from '@/utils/request'
 import NoviceTip from '@/components/novice/NoviceTip.vue'
 import NoviceEnding from '@/components/novice/NoviceEnding.vue'
+import { emitDemoEvent } from '@/utils/demoBridge'
 
 const route = useRoute()
 const projectId = Number(route.params.projectId)
@@ -695,6 +708,14 @@ async function createDecision() {
   try {
     const created = await decisionApi.create(projectId, {})
     applyDecision(created)
+    emitDemoEvent({
+      type: 'decision-created',
+      projectId,
+      decisionNo: created.decisionNo,
+      selected: created.selectedCount,
+      backup: created.backupCount,
+      capacity: created.capacity
+    })
     notice.value =
       `已生成决策 ${created.decisionNo}：名额 ${created.capacity ?? '—'}，` +
       `选中 ${created.selectedCount}，备选 ${created.backupCount}，淘汰 ${created.rejectedCount}`

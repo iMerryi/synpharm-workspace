@@ -17,7 +17,13 @@
 
     <!-- ② 种子从哪来 -->
     <div class="config__section">
-      <p class="config__label">① 种子从哪来</p>
+      <p class="config__label">
+        ① 种子从哪来
+        <DemoFieldHint
+          v-if="demo.running.value && demo.currentPhase.value === 3"
+          text="示例会载入内置库里的阿司匹林 / 布洛芬 / 厄洛替尼；这一步只做导入筛选，不新造结构。"
+        />
+      </p>
       <div class="seg">
         <button
           v-for="opt in SOURCE_OPTIONS"
@@ -86,6 +92,7 @@
           v-if="!selected.length && source === 'library'"
           type="button"
           class="btn btn--sm"
+          data-demo="load-sample"
           :disabled="loadingItems || !items.length"
           @click="loadSample"
         >
@@ -218,7 +225,14 @@
     <p v-if="!canSubmit" class="banner banner--danger">{{ blockReason }}</p>
 
     <div class="config__actions">
-      <button type="button" class="btn btn--primary" :disabled="!canSubmit || submitting" @click="submit">
+      <button
+        type="button"
+        class="btn btn--primary"
+        data-demo="submit-generation"
+        :data-seeds="selected.length"
+        :disabled="!canSubmit || submitting"
+        @click="submit"
+      >
         {{ submitting ? '筛选中…' : '提交本批' }}
       </button>
       <span class="config__preview">{{ previewText }}</span>
@@ -231,6 +245,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SpSelect from '@/components/ui/SpSelect.vue'
 import { TAG_GROUP_LABEL, libraryApi } from '@/api/library'
+import { emitDemoEvent } from '@/utils/demoBridge'
+import DemoFieldHint from '@/components/novice/DemoFieldHint.vue'
+import { useOneClickDemo } from '@/composables/useOneClickDemo'
 import type { LibraryDataset, LibraryFacetResponse, LibraryItem, LibraryTag } from '@/api/library'
 import type { GenerationCreateRequest, GenerationSeedInput } from '@/api/generation'
 
@@ -260,6 +277,8 @@ const props = defineProps<{
   hasRound: boolean
   submitting: boolean
 }>()
+
+const demo = useOneClickDemo()
 
 const emit = defineEmits<{
   (e: 'submit', body: GenerationCreateRequest): void
@@ -487,6 +506,15 @@ function loadSample() {
     if (!isSelected(item.id)) toggle(item)
   }
 }
+
+// 一键体验：不绑定「载入示例」这一个入口。
+// 不管是自己勾选、导入 SMILES 还是点示例，只要选好了种子就通知体验面板继续。
+watch(
+  () => selected.value.length,
+  (n) => {
+    if (n > 0) emitDemoEvent({ type: 'seeds-ready', count: n })
+  }
+)
 
 watch(source, async () => {
   selected.value = []

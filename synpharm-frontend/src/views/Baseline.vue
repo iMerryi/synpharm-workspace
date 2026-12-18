@@ -11,6 +11,7 @@
         <button
           type="button"
           class="btn btn--primary"
+          data-demo="freeze-baseline"
           :disabled="!preview?.ready || freezing"
           :title="freezeTitle"
           @click="freeze"
@@ -21,6 +22,13 @@
     </PageHeader>
 
     <NoviceTip />
+
+    <p v-if="novice.enabled && demo.running.value && demo.currentPhase.value === 2" class="demo-source">
+      本页的指标与硬约束是系统按「分子形式」自动补齐的默认值
+      <DemoFieldHint
+        text="建项目时会按「小分子」形式自动补入指标与硬约束；冻结前都可以改，冻结后变成只读快照，生成和决策都只认它。"
+      />
+    </p>
 
     <p v-if="error" class="banner banner--danger">{{ error }}</p>
     <p v-if="notice" class="banner banner--ok">{{ notice }}</p>
@@ -178,6 +186,10 @@ import type {
   TargetBrief
 } from '@/api/requirement'
 import NoviceTip from '@/components/novice/NoviceTip.vue'
+import DemoFieldHint from '@/components/novice/DemoFieldHint.vue'
+import { emitDemoEvent } from '@/utils/demoBridge'
+import { useOneClickDemo } from '@/composables/useOneClickDemo'
+import { useNoviceStore } from '@/stores/novice'
 
 /**
  * 需求分析页（阶段 B）。
@@ -190,6 +202,8 @@ const route = useRoute()
 const router = useRouter()
 const projectId = Number(route.params.projectId)
 const flowStore = useFlowStore()
+const demo = useOneClickDemo()
+const novice = useNoviceStore()
 
 /** 冻结基线后的下一步：直接去生成页，不必回项目列表再找入口 */
 function goGeneration() {
@@ -524,6 +538,7 @@ async function freeze() {
     const snapshot = await requirementApi.freeze(projectId, preview.value?.contentHash)
     history.value = (await requirementApi.history(projectId)) ?? []
     project.value = await requirementApi.getProject(projectId)
+    emitDemoEvent({ type: 'baseline-frozen', projectId, snapshotNo: snapshot.snapshotNo })
     notice.value = `已冻结 ${snapshot.snapshotNo}（v${snapshot.projectVersion}）`
     // 冻结按钮可能在页面底部（向导最后一步）：把成功提示与「下一步」按钮带到视野里
     const scroller = document.scrollingElement ?? document.documentElement
@@ -620,6 +635,22 @@ watch(
   flex-direction: column;
   gap: $spacing-md;
 }
+
+/* 一键体验：标出本页哪些内容是系统自动补齐的 */
+.demo-source {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px dashed rgba($accent-color, 0.4);
+  border-radius: $radius-control;
+  background: rgba($accent-color, 0.06);
+  font-size: $font-size-xs;
+  line-height: 1.6;
+  color: $accent-dark;
+}
+
 .banner {
   margin: 0;
   padding: 10px 14px;

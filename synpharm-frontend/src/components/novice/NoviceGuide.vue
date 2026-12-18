@@ -1,375 +1,286 @@
 <template>
   <Teleport to="body">
-    <div v-if="novice.guideOpen" class="gd" role="dialog" aria-modal="true" aria-label="小白指南" @click.self="onBackdrop">
-      <div class="gd__card">
-        <header class="gd__head">
-          <div>
-            <p class="gd__kicker">小白指南</p>
-            <h2 class="gd__title">三分钟弄清楚：这是什么、从哪开始</h2>
-          </div>
-          <button
-            type="button"
-            class="gd__close"
-            aria-label="关闭"
-            :disabled="demo.running.value"
-            :title="demo.running.value ? '体验进行中，完成后可关闭' : '关闭'"
-            @click="close"
-          >
-            ×
-          </button>
-        </header>
+    <!-- 收起态：一条小提示，点开回到面板 -->
+    <button
+      v-if="novice.guideOpen && collapsed"
+      type="button"
+      class="gp-pill"
+      :style="posStyle"
+      title="展开小白指南"
+      @click="expand"
+    >
+      <span class="gp-pill__badge">小白指南</span>
+      <span class="gp-pill__text">点开继续看</span>
+    </button>
 
-        <div class="gd__body">
-          <section v-if="!novice.enabled" class="gd__value">
-            <p class="gd__value-lead">新药研发，第一步不是做实验，</p>
-            <p class="gd__value-text">而是从成千上万个分子里，挑出少数值得试的。</p>
-            <p class="gd__value-text">这个平台把「成千上万」缩小到「几十个」，并且告诉你：为什么是这几个。</p>
-            <button type="button" class="btn btn--primary" @click="novice.setEnabled(true)">
-              开启小白模式，边看边讲
-            </button>
-          </section>
-
-          <section v-for="sec in GUIDE_SECTIONS" :key="sec.title" class="gd__section">
-            <h3 class="gd__section-title">{{ sec.title }}</h3>
-            <ul class="gd__list">
-              <li v-for="(item, i) in sec.items" :key="i">{{ item }}</li>
-            </ul>
-          </section>
-
-          <section class="gd__section">
-            <h3 class="gd__section-title">一键体验 · 4 步</h3>
-            <p class="gd__hint">
-              点下面的按钮，系统会用一个真实靶点跑一条完整流程（会创建一条演示数据，随时可删）。
-              每一步做完会停一下，讲完再做下一步。
-            </p>
-
-            <ol class="gd__steps">
-              <li
-                v-for="s in DEMO_STEPS"
-                :key="s.no"
-                class="gd__step"
-                :class="`gd__step--${stepStatus(s.no)}`"
-              >
-                <span class="gd__no">{{ s.no }}</span>
-                <div class="gd__step-main">
-                  <p class="gd__action">{{ s.action }}</p>
-                  <p class="gd__bubble">{{ s.bubble }}</p>
-                </div>
-                <span class="gd__state">{{ stepStatusLabel(s.no) }}</span>
-              </li>
-            </ol>
-
-            <p v-if="demo.error.value" class="banner banner--danger">{{ demo.error.value }}</p>
-            <p v-else-if="demo.step.value && !result" class="gd__progress">{{ demo.step.value }}</p>
-
-            <!-- 结尾价值卡：把刚跑完的操作翻译成现实价值（可反复看） -->
-            <div v-if="result" class="gd__ending">
-              <p class="gd__ending-title">{{ ENDING_TEXT.title }}</p>
-              <p class="gd__ending-path">{{ ENDING_TEXT.path }}</p>
-              <ul class="gd__ending-list">
-                <li v-for="(item, i) in ENDING_TEXT.items" :key="i">{{ item }}</li>
-              </ul>
-              <p class="gd__ending-note">{{ ENDING_TEXT.note }}</p>
-            </div>
-          </section>
+    <!-- 展开态：浮动面板，不铺遮罩，页面照常可见可点 -->
+    <section
+      v-else-if="novice.guideOpen"
+      class="gp"
+      :style="posStyle"
+      role="dialog"
+      aria-label="小白指南"
+    >
+      <header class="gp__head" title="按住这里可以拖动面板" @pointerdown="beginDrag">
+        <span class="gp__grip" aria-hidden="true">⠿</span>
+        <div class="gp__head-text">
+          <p class="gp__kicker">小白指南</p>
+          <p class="gp__title">三分钟弄清楚：这是什么、从哪开始</p>
         </div>
+        <button
+          type="button"
+          class="gp__icon"
+          title="收起成小条"
+          aria-label="收起成小条"
+          @click="collapse"
+        >
+          —
+        </button>
+        <button type="button" class="gp__icon" title="关闭" aria-label="关闭" @click="close">
+          ×
+        </button>
+      </header>
 
-        <footer class="gd__foot">
-          <template v-if="!demo.running.value && !result">
-            <button type="button" class="btn btn--primary" @click="start">开始一键体验</button>
-            <button type="button" class="btn" @click="close">先自己逛逛</button>
-          </template>
+      <div class="gp__body">
+        <section v-if="!novice.enabled" class="gp__value">
+          <p class="gp__value-lead">新药研发，第一步不是做实验，</p>
+          <p class="gp__value-text">而是从成千上万个分子里，挑出少数值得试的。</p>
+          <p class="gp__value-text">这个平台把「成千上万」缩小到「几十个」，并且告诉你：为什么是这几个。</p>
+          <button type="button" class="btn btn--primary" @click="novice.setEnabled(true)">
+            开启小白模式，边看边讲
+          </button>
+        </section>
 
-          <template v-else-if="waiting">
-            <button type="button" class="btn btn--primary" @click="continueNext">继续下一步 →</button>
-          </template>
+        <section v-for="sec in GUIDE_SECTIONS" :key="sec.title" class="gp__section">
+          <h3 class="gp__section-title">{{ sec.title }}</h3>
+          <ul class="gp__list">
+            <li v-for="(item, i) in sec.items" :key="i">{{ item }}</li>
+          </ul>
+        </section>
 
-          <template v-else-if="demo.running.value">
-            <span class="gd__running">进行中：{{ demo.step.value || '准备中…' }}</span>
-          </template>
+        <section class="gp__section">
+          <h3 class="gp__section-title">一键体验 · {{ DEMO_STEPS.length }} 步</h3>
+          <p class="gp__hint">
+            点开始后本面板会收起，右下角出现体验面板：系统先把要填的内容准备并填进真实表单，
+            再用高亮框指向页面上该点的按钮 —— 由你自己点，每一步都会记下你做了什么。
+          </p>
 
-          <template v-else>
-            <button v-if="result?.route" type="button" class="btn btn--primary" @click="goDecision">
-              去看这次的决策 →
-            </button>
-            <button type="button" class="btn" @click="close">完成</button>
-            <button type="button" class="btn" @click="restart">再跑一遍</button>
-          </template>
-        </footer>
+          <ol class="gp__steps">
+            <li v-for="s in DEMO_STEPS" :key="s.no" class="gp__step">
+              <span class="gp__no">{{ s.no }}</span>
+              <div class="gp__step-main">
+                <p class="gp__action">{{ s.action }}</p>
+                <p class="gp__bubble">{{ s.bubble }}</p>
+              </div>
+            </li>
+          </ol>
+        </section>
       </div>
-    </div>
+
+      <footer class="gp__foot">
+        <button type="button" class="btn btn--primary" @click="start">
+          开始一键体验（我带你点）
+        </button>
+        <button type="button" class="btn" @click="collapse">先放一边</button>
+      </footer>
+    </section>
   </Teleport>
 </template>
 
 <script setup lang="ts">
 /**
- * 新手指南弹窗：解释层 + 一键体验 4 步向导。
+ * 小白指南 · 非阻塞浮动面板
  *
- * 「每步停一下讲人话」用 `onPhaseDone` 的 Promise 实现：第 1~3 步做完后流程挂起，
- * 等用户点「继续下一步」再继续。第 4 步做完直接出总结，不再多按一次。
- *
- * 关闭按钮在体验进行中禁用：流程已经真实写入了数据，中途关窗会让用户以为取消了，
- * 实际后台还在跑。
+ * 从「全屏弹窗」改成「可拖动、可收起的小面板」：
+ * 用户读指南时能同时看到后面的页面，不想看了收成一条小提示。
+ * 拖拽逻辑与一键体验悬浮窗共用 `useFloatingPanel`。
  */
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, watch } from 'vue'
 import { useNoviceStore } from '@/stores/novice'
-import { DEMO_STEPS, ENDING_TEXT, GUIDE_SECTIONS } from '@/data/novice'
-import { useOneClickDemo, type DemoRunResult } from '@/composables/useOneClickDemo'
+import { DEMO_STEPS, GUIDE_SECTIONS } from '@/data/novice'
+import { useOneClickDemo } from '@/composables/useOneClickDemo'
+import { useFloatingPanel } from '@/composables/useFloatingPanel'
 
 const novice = useNoviceStore()
-const router = useRouter()
 const demo = useOneClickDemo()
 
-const result = ref<DemoRunResult | null>(null)
-const waiting = ref(false)
-const current = ref(0)
-const finishedPhases = ref<number[]>([])
+const { posStyle, beginDrag, resetPos } = useFloatingPanel()
 
-let continueResolver: (() => void) | null = null
+const collapsed = ref(false)
 
-function stepStatus(no: number): 'done' | 'current' | 'todo' {
-  if (finishedPhases.value.includes(no)) return 'done'
-  if (current.value === no) return 'current'
-  return 'todo'
-}
-
-function stepStatusLabel(no: number): string {
-  if (finishedPhases.value.includes(no)) return '完成'
-  if (current.value === no) return waiting.value ? '等你继续' : '进行中'
-  return '未开始'
-}
-
-async function start() {
-  result.value = null
-  waiting.value = false
-  current.value = 1
-  finishedPhases.value = []
-
-  const runResult = await demo.run({
-    onPhase: (p) => {
-      current.value = p.no
-      waiting.value = false
-    },
-    onPhaseDone: async (p) => {
-      finishedPhases.value = [...finishedPhases.value, p.no]
-      if (p.no < DEMO_STEPS.length) {
-        await new Promise<void>((resolve) => {
-          waiting.value = true
-          continueResolver = () => {
-            waiting.value = false
-            resolve()
-          }
-        })
-      }
+// 每次重新打开都从面板形态开始，避免上次收起后只剩一条提示
+watch(
+  () => novice.guideOpen,
+  (open) => {
+    if (open) {
+      collapsed.value = false
+      resetPos()
     }
-  })
+  }
+)
 
-  result.value = runResult
-  waiting.value = false
+function collapse() {
+  collapsed.value = true
+  resetPos()
 }
 
-function continueNext() {
-  continueResolver?.()
-  continueResolver = null
+function expand() {
+  collapsed.value = false
+  resetPos()
 }
 
-function restart() {
-  result.value = null
-  finishedPhases.value = []
-  current.value = 0
-  waiting.value = false
-  void start()
+function start() {
+  novice.closeGuide()
+  demo.openAndStart()
 }
 
 function close() {
-  if (demo.running.value) return
   novice.closeGuide()
-}
-
-function onBackdrop() {
-  close()
-}
-
-function goDecision() {
-  const to = result.value?.route
-  if (novice.enabled) novice.openEnding()
-  novice.closeGuide()
-  if (to) router.push(to)
 }
 </script>
 
 <style lang="scss" scoped>
-.gd {
+.gp {
   position: fixed;
-  inset: 0;
-  z-index: $z-modal;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: $spacing-lg;
-  background: rgba(15, 43, 44, 0.46);
-  backdrop-filter: blur(2px);
-}
-
-.gd__card {
+  top: 84px;
+  right: $spacing-lg;
+  z-index: 250;
   display: flex;
   flex-direction: column;
-  width: min(680px, 100%);
-  max-height: 88vh;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 120px));
+  overflow: hidden;
   border: 1px solid $color-border;
+  border-left: 3px solid $accent-color;
   border-radius: $border-radius-xl;
   background: $color-surface;
   box-shadow: $shadow-xl;
+  animation: gp-rise 0.24s $ease-out both;
 }
 
-.gd__head {
+.gp__head {
   display: flex;
-  gap: $spacing-md;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: $spacing-lg $spacing-lg $spacing-md;
+  gap: $spacing-sm;
+  align-items: center;
+  padding: 10px 12px;
   border-bottom: 1px solid $color-border-soft;
+  background: linear-gradient(90deg, rgba($accent-color, 0.08), $color-surface 72%);
+  cursor: grab;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
 }
 
-.gd__kicker {
-  margin: 0 0 4px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: $accent-dark;
-}
-
-.gd__title {
-  margin: 0;
-  font-size: $font-size-lg;
-  font-weight: $font-weight-semibold;
-  color: $color-text;
-}
-
-.gd__close {
+.gp__grip {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid $color-border;
-  border-radius: 7px;
-  background: $color-surface;
-  font-size: 16px;
-  line-height: 1;
+  font-size: 12px;
+  letter-spacing: -2px;
   color: $color-text-faint;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: $error-color;
-    color: $error-color;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
 }
 
-.gd__body {
+.gp__head-text {
   flex: 1;
-  min-height: 0;
-  padding: $spacing-md $spacing-lg;
-  overflow-y: auto;
+  min-width: 0;
 }
 
-/* 未开启时先看到价值，再决定开不开 */
-.gd__value {
-  padding: $spacing-md;
-  border: 1px solid $color-border-soft;
-  border-radius: $radius-control;
-  background: $bg-secondary;
-}
-
-.gd__value-lead {
+.gp__kicker {
   margin: 0;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-  color: $color-text;
-}
-
-.gd__value-text {
-  margin: 6px 0 0;
-  font-size: $font-size-sm;
-  line-height: 1.8;
-  color: $color-text-soft;
-}
-
-.gd__value .btn {
-  margin-top: $spacing-md;
-}
-
-/* 结尾价值卡 */
-.gd__ending {
-  margin-top: $spacing-lg;
-  padding: $spacing-md;
-  border: 1px solid $color-border-soft;
-  border-left: 3px solid $accent-color;
-  border-radius: $radius-control;
-  background: $bg-secondary;
-}
-
-.gd__ending-title {
-  margin: 0;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-  color: $color-text;
-}
-
-.gd__ending-path {
-  margin: 6px 0 $spacing-sm;
-  font-size: $font-size-xs;
+  font-size: 10px;
   letter-spacing: 0.08em;
   color: $accent-dark;
 }
 
-.gd__ending-list {
-  margin: 0;
-  padding-left: 18px;
-  font-size: $font-size-xs;
-  line-height: 1.9;
-  color: $color-text-soft;
+.gp__title {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-text;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.gd__ending-note {
-  margin: $spacing-sm 0 0;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-medium;
-  line-height: 1.8;
+.gp__icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-surface;
+  font-size: 12px;
+  line-height: 1;
+  color: $color-text-faint;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $accent-color;
+    color: $accent-dark;
+  }
+}
+
+.gp__body {
+  flex: 1;
+  min-height: 0;
+  padding: $spacing-md;
+  overflow-y: auto;
+}
+
+/* 未开启时先看到价值，再决定开不开 */
+.gp__value {
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid $color-border-soft;
+  border-radius: $radius-control;
+  background: $bg-secondary;
+}
+
+.gp__value-lead {
+  margin: 0;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
   color: $color-text;
 }
 
-.gd__section + .gd__section {
-  margin-top: $spacing-lg;
+.gp__value-text {
+  margin: 6px 0 0;
+  font-size: $font-size-sm;
+  line-height: 1.7;
+  color: $color-text-soft;
 }
 
-.gd__section-title {
+.gp__value .btn {
+  margin-top: $spacing-sm;
+}
+
+.gp__section + .gp__section {
+  margin-top: $spacing-md;
+}
+
+.gp__section-title {
   margin: 0 0 6px;
   font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
   color: $color-text;
 }
 
-.gd__list {
+.gp__list {
   margin: 0;
   padding-left: 18px;
-  font-size: $font-size-sm;
-  line-height: 1.75;
+  font-size: $font-size-xs;
+  line-height: 1.8;
   color: $color-text-soft;
 }
 
-.gd__hint {
+.gp__hint {
   margin: 0 0 $spacing-sm;
   font-size: $font-size-xs;
   line-height: 1.7;
   color: $color-text-faint;
 }
 
-.gd__steps {
+.gp__steps {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -378,31 +289,21 @@ function goDecision() {
   list-style: none;
 }
 
-.gd__step {
+.gp__step {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 8px 10px;
+  padding: 7px 9px;
   border: 1px solid $color-border-soft;
   border-radius: $radius-control;
   background: $color-surface;
-
-  &--current {
-    border-color: rgba($accent-color, 0.5);
-    background: rgba($accent-color, 0.06);
-  }
-
-  &--done {
-    border-color: rgba($success-color, 0.35);
-    background: rgba($success-color, 0.05);
-  }
 }
 
-.gd__no {
+.gp__no {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
   width: 20px;
   height: 20px;
   border: 1px solid $color-border;
@@ -412,60 +313,89 @@ function goDecision() {
   color: $color-text-soft;
 }
 
-.gd__step--done .gd__no {
-  border-color: $success-color;
-  background: $success-color;
-  color: #fff;
-}
-
-.gd__step--current .gd__no {
-  border-color: $accent-color;
-  background: $accent-color;
-  color: #fff;
-}
-
-.gd__step-main {
+.gp__step-main {
   flex: 1;
   min-width: 0;
 }
 
-.gd__action {
+.gp__action {
   margin: 0;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   color: $color-text;
 }
 
-.gd__bubble {
+.gp__bubble {
   margin: 2px 0 0;
   font-size: $font-size-xs;
   line-height: 1.5;
   color: $color-text-faint;
 }
 
-.gd__state {
-  flex-shrink: 0;
-  font-size: 10px;
-  color: $color-text-faint;
-}
-
-.gd__progress {
-  margin: $spacing-sm 0 0;
-  font-size: $font-size-xs;
-  color: $accent-dark;
-}
-
-.gd__foot {
+.gp__foot {
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-sm;
   align-items: center;
-  padding: $spacing-md $spacing-lg;
+  padding: 10px $spacing-md;
   border-top: 1px solid $color-border-soft;
 }
 
-.gd__running {
-  font-size: $font-size-sm;
+/* 收起后的小条 */
+.gp-pill {
+  position: fixed;
+  top: 84px;
+  right: $spacing-lg;
+  z-index: 250;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid rgba($accent-color, 0.3);
+  border-radius: $radius-pill;
+  background: $color-surface;
+  box-shadow: $shadow-lg;
+  cursor: pointer;
+  animation: gp-rise 0.24s $ease-out both;
+
+  &:hover {
+    border-color: $accent-color;
+    background: $color-brand-softer;
+  }
+}
+
+.gp-pill__badge {
+  padding: 1px 7px;
+  border-radius: $radius-pill;
+  background: rgba($accent-color, 0.14);
+  font-size: 10px;
+  font-weight: $font-weight-semibold;
+  letter-spacing: 0.04em;
+  color: $accent-dark;
+  white-space: nowrap;
+}
+
+.gp-pill__text {
+  font-size: $font-size-xs;
   color: $color-text-soft;
+}
+
+@keyframes gp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp,
+  .gp-pill {
+    animation: none;
+  }
 }
 </style>
