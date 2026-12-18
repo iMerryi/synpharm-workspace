@@ -47,6 +47,24 @@ public class MinimalEvaluator {
     public EvaluationDtos.Outcome evaluate(Map<String, BigDecimal> values,
                                            EvaluationDtos.EvalContext context,
                                            Map<String, Object> engineVersions) {
+        return evaluate(values, context, engineVersions, Map.of(), Map.of());
+    }
+
+    /**
+     * 带来源说明的评估。
+     *
+     * @param providedNotes 指标码 → 来源说明（如「预测域回填：DTI 预测 #12（EGFR；REAL）」），
+     *                      追加到 {@code scores[].note}，让每个数字都能追到出处
+     * @param missingNotes  指标码 → 缺失原因；用它替换默认的「计算层未返回该指标」，
+     *                      以区分「化学计算没返回」与「预测域没有结论」
+     */
+    public EvaluationDtos.Outcome evaluate(Map<String, BigDecimal> values,
+                                           EvaluationDtos.EvalContext context,
+                                           Map<String, Object> engineVersions,
+                                           Map<String, String> providedNotes,
+                                           Map<String, String> missingNotes) {
+        Map<String, String> notes = providedNotes == null ? Map.of() : providedNotes;
+        Map<String, String> gaps = missingNotes == null ? Map.of() : missingNotes;
 
         Map<String, EvaluationDtos.MetricScore> scores = new LinkedHashMap<>();
         List<String> missing = new ArrayList<>();
@@ -65,15 +83,17 @@ public class MinimalEvaluator {
             BigDecimal value = values.get(metric.code());
             if (value == null) {
                 missing.add(metric.code());
+                String reason = gaps.get(metric.code());
                 scores.put(metric.code(), new EvaluationDtos.MetricScore(
-                        metric.code(), null, null, null, null, "计算层未返回该指标"));
+                        metric.code(), null, null, null, null,
+                        reason != null ? reason : "计算层未返回该指标"));
                 continue;
             }
 
             BigDecimal normalized = normalize(value, metric.better(), metric.minValue(), metric.maxValue());
             Boolean passed = null;
             String risk = null;
-            String note = null;
+            String note = notes.get(metric.code());
 
             if (metric.operator() != null && metric.threshold() != null) {
                 BoundaryJudge.Verdict verdict = boundaryJudge.judge(
@@ -81,7 +101,7 @@ public class MinimalEvaluator {
                         metric.tolerance(), metric.boundaryPolicy());
                 passed = verdict.isHardPassed();
                 risk = riskOf(verdict);
-                note = verdict.getReason();
+                note = joinNotes(verdict.getReason(), note);
             }
 
             scores.put(metric.code(), new EvaluationDtos.MetricScore(
@@ -112,7 +132,7 @@ public class MinimalEvaluator {
                     rule.tolerance(), rule.policy());
             scores.put(code, new EvaluationDtos.MetricScore(
                     code, value, null, verdict.isHardPassed(), riskOf(verdict),
-                    "仅用于硬约束判定；不在基线指标块内，不计入综合分"));
+                    joinNotes("仅用于硬约束判定；不在基线指标块内，不计入综合分", notes.get(code))));
         }
 
         // ---------------- 硬约束判定 ----------------
@@ -198,5 +218,15 @@ public class MinimalEvaluator {
             return "MEDIUM";
         }
         return "LOW";
+    }
+
+    /** 判定说明 + 来源说明；两边都有时用分号连起来，顺序保持「先结论后出处」 */
+    private static String joinNotes(String first, String second) {
+        boolean hasFirst = first != null && !first.isBlank();
+        boolean hasSecond = second != null && !second.isBlank();
+        if (hasFirst && hasSecond) {
+            return first + "；" + second;
+        }
+        return hasFirst ? first : (hasSecond ? second : null);
     }
 }

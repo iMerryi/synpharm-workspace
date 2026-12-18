@@ -199,4 +199,48 @@ class MinimalEvaluatorTest {
         assertThat(pass.scores().get("QED").passed()).isTrue();
         assertThat(pass.scores().get("QED").risk()).isEqualTo("LOW");
     }
+
+    // ------------------------------------------------------------------ 来源说明
+
+    @Test
+    @DisplayName("预测回填的指标：值参与综合分，来源与 realness 写进 note")
+    void predictionMetricCarriesProvenance() {
+        List<EvaluationDtos.ScoredMetric> metrics = List.of(
+                metric("QED", "HIGHER", "0.15", "0", "1"),
+                metric("DTI_CONFIDENCE", "HIGHER", "0.30", "0", "1"));
+        Map<String, BigDecimal> values = Map.of(
+                "QED", new BigDecimal("0.8"),
+                "DTI_CONFIDENCE", new BigDecimal("0.9"));
+
+        EvaluationDtos.Outcome outcome = evaluator.evaluate(values, ctx(metrics, List.of()), Map.of(),
+                Map.of("DTI_CONFIDENCE", "预测域回填：DTI 预测 #12（靶点 EGFR；REAL）"),
+                Map.of());
+
+        // 两个指标都算得出来 → 覆盖率 100%，综合分包含 DTI 权重
+        assertThat(outcome.weightCoverage()).isEqualByComparingTo("1");
+        assertThat(outcome.missingMetrics()).isEmpty();
+        assertThat(outcome.scores().get("DTI_CONFIDENCE").note()).contains("REAL").contains("#12");
+        // 理化指标没有来源说明时不能被塞进一句空 note
+        assertThat(outcome.scores().get("QED").note()).isNull();
+    }
+
+    @Test
+    @DisplayName("预测域没有结论：缺失原因是「预测域没有结论」，不是「计算层未返回」")
+    void predictionMissingNoteOverridesDefault() {
+        List<EvaluationDtos.ScoredMetric> metrics = List.of(
+                metric("QED", "HIGHER", "0.15", "0", "1"),
+                metric("DTI_CONFIDENCE", "HIGHER", "0.30", "0", "1"));
+
+        EvaluationDtos.Outcome outcome = evaluator.evaluate(
+                Map.of("QED", new BigDecimal("0.8")), ctx(metrics, List.of()), Map.of(),
+                Map.of(),
+                Map.of("DTI_CONFIDENCE", "预测域没有该分子的 DTI 结论"));
+
+        assertThat(outcome.missingMetrics()).containsExactly("DTI_CONFIDENCE");
+        assertThat(outcome.weightCoverage()).isEqualByComparingTo("0.3333");
+        assertThat(outcome.scores().get("DTI_CONFIDENCE").note())
+                .isEqualTo("预测域没有该分子的 DTI 结论");
+        // 没有覆盖说明的缺失指标仍用默认文案
+        assertThat(outcome.scores().get("QED").value()).isNotNull();
+    }
 }

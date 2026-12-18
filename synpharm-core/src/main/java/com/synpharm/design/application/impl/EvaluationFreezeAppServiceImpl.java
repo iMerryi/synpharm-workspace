@@ -24,6 +24,7 @@ import com.synpharm.design.support.SerialNumbers;
 import com.synpharm.design.support.evaluation.EvaluationContextBuilder;
 import com.synpharm.design.support.evaluation.EvaluationDtos;
 import com.synpharm.design.support.evaluation.MinimalEvaluator;
+import com.synpharm.design.support.evaluation.PredictionMetricResolver;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -65,6 +66,7 @@ public class EvaluationFreezeAppServiceImpl implements EvaluationFreezeAppServic
     private final ChemistryClient chemistryClient;
     private final MinimalEvaluator evaluator;
     private final EvaluationContextBuilder contextBuilder;
+    private final PredictionMetricResolver predictionResolver;
     private final JsonCodec jsonCodec;
 
     @Override
@@ -89,7 +91,15 @@ public class EvaluationFreezeAppServiceImpl implements EvaluationFreezeAppServic
             engineVersions.put("note", "当前计算层只有小分子理化指标，序列类指标全部未判定");
         }
 
-        EvaluationDtos.Outcome outcome = evaluator.evaluate(values, context, engineVersions);
+        // 预测类指标（DTI_CONFIDENCE / DDI_PROBABILITY）在这里回填：
+        // 只在冻结这一处拉一次，生成流水线保持毫秒级；取不到就进 missingMetrics，不填 0
+        PredictionMetricResolver.Projection projection =
+                predictionResolver.resolve(candidate, userId, context);
+        values.putAll(projection.values());
+        engineVersions.putAll(projection.stats());
+
+        EvaluationDtos.Outcome outcome = evaluator.evaluate(values, context, engineVersions,
+                projection.providedNotes(), projection.missingNotes());
         String scoresJson = jsonCodec.write(outcome.scoresAsMap());
         String contentHash = Hashes.sha256(scoresJson + "|" + snapshot.getContentHash());
 
